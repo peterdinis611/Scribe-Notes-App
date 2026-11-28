@@ -258,10 +258,11 @@ export function EditCustomTemplateDialog({
           onOpenAutoFocus={(event) => {
             // Keep focus in the dialog without scrolling/stealing caret from the body editor.
             event.preventDefault()
-            const target = event.currentTarget.querySelector<HTMLInputElement>(
-              'input:not([disabled])',
-            )
-            target?.focus({ preventScroll: true })
+            const root = event.currentTarget
+            if (!(root instanceof HTMLElement)) return
+            root
+              .querySelector<HTMLInputElement>('input:not([disabled])')
+              ?.focus({ preventScroll: true })
           }}
         >
           <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
