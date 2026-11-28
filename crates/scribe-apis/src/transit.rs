@@ -1,7 +1,7 @@
 //! OpenTripPlanner / GraphQL plan (user-provided instance).
 
 use crate::error::{ApiError, ApiResult};
-use crate::http::USER_AGENT;
+use crate::http::{pace, USER_AGENT};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -80,6 +80,7 @@ pub fn plan_trip(
     } else {
         format!("{instance}/otp/routers/default/index/graphql")
     };
+    pace(&endpoint);
     let response = ureq::post(&endpoint)
         .set("User-Agent", USER_AGENT)
         .set("Content-Type", "application/json")

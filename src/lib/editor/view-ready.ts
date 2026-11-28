@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { noteCaught } from '@/lib/debug'
 import type { Content, Editor } from '@tiptap/react'
 import type { SetContentOptions } from '@tiptap/core'
 
@@ -35,7 +36,10 @@ export function safeEditorCanRedo(editor: Editor): boolean {
   }
 }
 
-type SafeSetContentOptions = SetContentOptions
+type SafeSetContentOptions = SetContentOptions & {
+  /** TipTap Markdown extension option (not on core SetContentOptions). */
+  contentType?: 'json' | 'html' | 'markdown'
+}
 
 export function setEditorContent(
   editor: Editor | null,
@@ -45,9 +49,9 @@ export function setEditorContent(
   if (!isEditorViewReady(editor)) return false
 
   try {
-    editor.commands.setContent(content, options)
-    return true
-  } catch {
+    return editor.commands.setContent(content, options) !== false
+  } catch (error) {
+    noteCaught('fe', 'setEditorContent failed', error)
     return false
   }
 }

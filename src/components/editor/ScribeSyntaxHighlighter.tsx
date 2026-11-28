@@ -3,6 +3,7 @@ import { highlighterLanguage, isDocumentDark } from '@/lib/editor/syntax-highlig
 import { highlightCode } from '@/lib/editor/lowlight'
 import { resolveCodeLanguage } from '@/lib/editor/code-languages'
 import { invoke, isTauriRuntime } from '@/lib/tauri'
+import { LruCache } from '@/lib/cache/lru-cache'
 import { cn } from '@/lib/utils'
 
 type ScribeSyntaxHighlighterProps = {
@@ -12,7 +13,13 @@ type ScribeSyntaxHighlighterProps = {
   overlay?: boolean
 }
 
-const cache = new Map<string, string>()
+const cache = new LruCache<string>({
+  maxEntries: 48,
+  targetEntries: 32,
+  maxBytes: 1_500_000,
+  targetBytes: 1_000_000,
+  sizeof: (html) => html.length,
+})
 
 function cacheKey(language: string | null | undefined, code: string, dark: boolean) {
   return `${dark ? '1' : '0'}\u0000${language ?? ''}\u0000${code}`

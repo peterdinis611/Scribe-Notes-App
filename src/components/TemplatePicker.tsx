@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAppSelector } from '@/store/hooks'
 import {
   Bookmark,
   Briefcase,
@@ -8,6 +9,7 @@ import {
   Loader2,
   PackagePlus,
   Palette,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -21,6 +23,7 @@ import { confirm } from '@tauri-apps/plugin-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CustomTemplateDialog } from '@/components/CustomTemplateDialog'
+import { EditCustomTemplateDialog } from '@/components/EditCustomTemplateDialog'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -60,6 +63,7 @@ import {
   deleteStoredCategory,
   deleteStoredTemplate,
   insertStoredTemplate,
+  updateStoredTemplate,
 } from '@/lib/db/template-collections'
 import {
   useCustomCategoriesLive,
@@ -117,17 +121,36 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
   const [selectedId, setSelectedId] = useState(BLANK_TEMPLATE_ID)
   const [creating, setCreating] = useState(false)
   const [customDialogOpen, setCustomDialogOpen] = useState(false)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [packBusy, setPackBusy] = useState(false)
+  const activeLibraryId = useAppSelector(
+    (state) => state.libraries.libraries.find((library) => library.isActive)?.id ?? null,
+  )
+  const prevLibraryIdRef = useRef(activeLibraryId)
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      setEditDialogOpen(false)
+      setCustomDialogOpen(false)
+      setPackBusy(false)
+      setCreating(false)
+      return
+    }
     setCategory('all')
     setQuery('')
     setSelectedId(BLANK_TEMPLATE_ID)
     setCreating(false)
     setCustomDialogOpen(false)
+    setEditDialogOpen(false)
     setPackBusy(false)
   }, [open])
+
+  useEffect(() => {
+    if (prevLibraryIdRef.current === activeLibraryId) return
+    prevLibraryIdRef.current = activeLibraryId
+    setEditDialogOpen(false)
+    setCustomDialogOpen(false)
+  }, [activeLibraryId])
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
@@ -323,11 +346,15 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
         open={open}
         onOpenChange={(next) => !next && onClose()}
         // Native import/export panels need a non-modal host or they cancel immediately.
-        modal={!customDialogOpen && !packBusy}
+        modal={!customDialogOpen && !editDialogOpen && !packBusy}
       >
         {open && (
           <DialogContent
-            className="flex h-[min(680px,calc(100vh-40px))] max-w-[720px] flex-col gap-0 overflow-hidden p-0"
+            className={cn(
+              'flex h-[min(680px,calc(100vh-40px))] max-w-[720px] flex-col gap-0 overflow-hidden p-0',
+              editDialogOpen && 'pointer-events-none invisible',
+            )}
+            overlayClassName={editDialogOpen ? 'pointer-events-none opacity-0' : undefined}
             showClose
           >
             <div className="flex shrink-0 flex-col gap-1 border-b border-[var(--color-border)] px-5 pb-3.5 pt-[18px] pr-12">
@@ -437,49 +464,25 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
                     <span className="ml-1 opacity-60">{categoryCounts[key] ?? 0}</span>
                   </FilterChip>
                 ))}
-              </div>
-
-              <div className="rounded-[var(--radius-sm)] border border-dashed border-[color-mix(in_srgb,var(--color-accent)_28%,var(--color-border))] bg-[color-mix(in_srgb,var(--color-accent)_4%,var(--color-surface))] px-3 py-2.5">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="m-0 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]">
-                    {t('templates.myCategories')}
-                    {customCategories.length > 0 && (
-                      <span className="ml-1.5 font-sans text-[11px] font-normal normal-case tracking-normal opacity-70">
-                        ({customCategories.length})
-                      </span>
-                    )}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-[11px] text-[var(--color-accent)] hover:text-[var(--color-accent)]"
-                    onClick={() => void handleCreateCategory()}
+                {customCategories.map((item) => (
+                  <CustomCategoryFilterChip
+                    key={item.id}
+                    active={category === item.id}
+                    count={categoryCounts[item.id] ?? 0}
+                    onSelect={() => setCategory(item.id)}
+                    onDelete={() => void handleDeleteCategory(item)}
                   >
-                    <Plus className="h-3 w-3" />
-                    {t('templates.addCategory')}
-                  </Button>
-                </div>
-
-                {customCategories.length === 0 ? (
-                  <p className="m-0 text-[12px] text-[var(--color-muted-foreground)]">
-                    {t('templates.noCustomCategories')}
-                  </p>
-                ) : (
-                  <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto pr-1">
-                    {customCategories.map((item) => (
-                      <CustomCategoryFilterChip
-                        key={item.id}
-                        active={category === item.id}
-                        count={categoryCounts[item.id] ?? 0}
-                        onSelect={() => setCategory(item.id)}
-                        onDelete={() => void handleDeleteCategory(item)}
-                      >
-                        {item.name}
-                      </CustomCategoryFilterChip>
-                    ))}
-                  </div>
-                )}
+                    {item.name}
+                  </CustomCategoryFilterChip>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => void handleCreateCategory()}
+                  className="titlebar-no-drag inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[color-mix(in_srgb,var(--color-accent)_35%,var(--color-border))] px-2.5 text-[12px] text-[var(--color-accent)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t('templates.addCategory')}
+                </button>
               </div>
             </div>
 
@@ -504,6 +507,14 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
                         customCategories={customCategories}
                         selected={selectedId === template.id}
                         onSelect={() => setSelectedId(template.id)}
+                        onEdit={
+                          isCustomTemplate(template)
+                            ? () => {
+                                setSelectedId(template.id)
+                                setEditDialogOpen(true)
+                              }
+                            : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -536,16 +547,27 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
               </p>
               <div className="flex shrink-0 items-center gap-2">
                 {isCustomTemplate(selectedTemplate) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={creating}
-                    className="text-[var(--color-destructive)] hover:text-[var(--color-destructive)]"
-                    onClick={() => void handleDeleteCustom()}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {t('common.delete')}
-                  </Button>
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={creating}
+                      onClick={() => setEditDialogOpen(true)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {t('templates.editTemplate')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={creating}
+                      className="text-[var(--color-destructive)] hover:text-[var(--color-destructive)]"
+                      onClick={() => void handleDeleteCustom()}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t('common.delete')}
+                    </Button>
+                  </>
                 )}
                 <Button variant="ghost" size="sm" disabled={creating} onClick={onClose}>
                   {t('common.cancel')}
@@ -597,6 +619,38 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
           })()
         }}
       />
+
+      <EditCustomTemplateDialog
+        open={editDialogOpen && isCustomTemplate(selectedTemplate)}
+        template={isCustomTemplate(selectedTemplate) ? selectedTemplate : null}
+        onOpenChange={setEditDialogOpen}
+        onSave={async (values) => {
+          if (!isCustomTemplate(selectedTemplate)) return
+          try {
+            await updateStoredTemplate({
+              ...selectedTemplate,
+              name: values.name,
+              description: values.description,
+              category: values.category,
+              title: values.title,
+              content: values.content,
+              ...(values.preserveRawContent
+                ? {
+                    contentCorrupt: true,
+                    contentJsonRaw: selectedTemplate.contentJsonRaw,
+                  }
+                : {
+                    contentCorrupt: undefined,
+                    contentJsonRaw: undefined,
+                  }),
+            })
+            toast.success(t('templates.templateUpdated'), values.name)
+          } catch (error) {
+            toast.error(t('templates.templateUpdateError'), String(error))
+            throw error
+          }
+        }}
+      />
     </>
   )
 }
@@ -607,12 +661,14 @@ function TemplateCard({
   selected,
   variant = 'grid',
   onSelect,
+  onEdit,
 }: {
   template: DocumentTemplate
   customCategories: CustomTemplateCategory[]
   selected: boolean
   variant?: 'grid' | 'hero'
   onSelect: () => void
+  onEdit?: () => void
 }) {
   const { t } = useTranslation()
   const categoryLabel = getCategoryLabel(template.category, customCategories)
@@ -624,16 +680,38 @@ function TemplateCard({
     : customCategoryPreviewClass
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       className={cn(
-        'titlebar-no-drag flex w-full flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-left transition-[border-color,background]',
+        'titlebar-no-drag relative flex w-full flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-left transition-[border-color,background]',
         variant === 'hero' && 'sm:flex-row sm:items-center',
         selected && 'border-[var(--color-foreground)] bg-[var(--color-hover)]',
         !selected && 'hover:bg-[var(--color-hover)]',
       )}
       onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onSelect()
+        }
+      }}
     >
+      {onEdit ? (
+        <IconTooltip label={t('templates.editTemplate')}>
+          <button
+            type="button"
+            aria-label={t('templates.editTemplateAria', { name: template.name })}
+            className="absolute top-2 right-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-foreground)]"
+            onClick={(event) => {
+              event.stopPropagation()
+              onEdit()
+            }}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+        </IconTooltip>
+      ) : null}
       <div
         className={cn(
           'flex h-[72px] w-full shrink-0 flex-col justify-between rounded-[var(--radius-sm)] p-2.5',
@@ -649,7 +727,7 @@ function TemplateCard({
         </div>
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 pr-8">
           <p className="m-0 text-[14px] font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
             {template.name}
           </p>
@@ -661,7 +739,7 @@ function TemplateCard({
           {template.description || t('templates.customTemplateFallback')}
         </p>
       </div>
-    </button>
+    </div>
   )
 }
 

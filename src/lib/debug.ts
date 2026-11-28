@@ -177,6 +177,12 @@ export function createLogger(scope: DebugScope): ScopedLogger {
   }
 }
 
+/** A recovered failure (bad IPC, parse, clipboard). Always printed; mirrored to the terminal in Tauri. */
+export function noteCaught(scope: DebugScope, message: string, error: unknown): void {
+  const detail = error instanceof Error ? error.message : error
+  createLogger(scope).warn(message, detail)
+}
+
 /** @deprecated Prefer `createLogger('fe').debug` — kept for existing call sites. */
 export function feDebug(message: string, data?: unknown): void {
   createLogger('fe').debug(message, data)

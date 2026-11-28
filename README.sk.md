@@ -1,10 +1,10 @@
-# Scribe 4.2
+# Scribe 5.6
 
 <p align="center">
   <img src="docs/screenshots/icon.png" alt="Ikona Scribe" width="96" height="96" />
 </p>
 
-Píšte dokumenty. Prepájajte poznámky. **Scribe 4.2** je lokálny macOS rich-text editor s knižnicou, šablónami a exportom do viacerých formátov.
+Píšte dokumenty. Prepájajte poznámky. **Scribe 5.6** je lokálny macOS rich-text editor s knižnicou, šablónami a exportom do viacerých formátov.
 
 Scribe beží lokálne na vašom Macu. Žiadne účty, žiadny cloud — dokumenty, databáza a nastavenia patria používateľovi macOS účtu, v ktorom je aplikácia spustená.
 
@@ -168,6 +168,7 @@ Dev server beží na `http://localhost:5174`. Pri prvom spustení Tauri stiahne 
 | `npm run nlp:debug` | Debug CLI Lokálnej AI (stderr timing + sample analyze) |
 | `npm run nlp:test` | Python NLP unit testy |
 | `npm run mcp:install` | Skompiluje Rust Scribe Memory MCP (`scribe-mcp`) |
+| `npm run cli -- status` | Práca s lokálnou knižnicou (`scribe-cli`) |
 | `npm run mcp` | Spustí MCP server (stdio, release) |
 | `npm run mcp:debug` | MCP server (debug build + `RUST_LOG=debug`) |
 
@@ -298,6 +299,7 @@ Scribe je **local-first desktop app**: React UI komunikuje s Rust Tauri shellom,
         │ tá istá DB (voliteľné)
 ┌───────┴────────┐
 │  scribe-mcp    │  nástroje pre Claude / Cursor cez stdio
+│  scribe-cli    │  príkazy `scribe` nad tou istou knižnicou
 └────────────────┘
 ```
 
@@ -312,6 +314,7 @@ Scribe je **local-first desktop app**: React UI komunikuje s Rust Tauri shellom,
 | SQLite / dokumenty / sync | `crates/scribe-core/` + `src-tauri/src/commands/` |
 | Algoritmy Lokálnej AI | `nlp/scribe_nlp/` (exponované cez `src-tauri/src/commands/nlp.rs`) |
 | Agent tools pre Cursor/Claude | `crates/scribe-mcp/` |
+| Príkazy v termináli nad knižnicou | `crates/scribe-cli/` |
 | Preklady | `src/i18n/locales/{en,sk}.json` |
 
 ### Mapa adresárov
@@ -355,7 +358,8 @@ scribe/
 │
 ├── crates/
 │   ├── scribe-core/              # Zdieľaná Rust knižnica (DB, wiki, NLP typy, placeholder text)
-│   └── scribe-mcp/               # Voliteľný MCP server binary
+│   ├── scribe-mcp/               # Voliteľný MCP server binary
+│   └── scribe-cli/               # príkaz `scribe` nad lokálnou knižnicou
 │
 ├── nlp/                          # Voliteľná Lokálna AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC metódy: embed, analyze, placeholder, …

@@ -1,6 +1,8 @@
 /** Keep in sync with `crates/scribe-ui` / `scribe-video` counterparts. */
 import type { JSONContent } from '@tiptap/core'
+import { noteCaught } from '@/lib/debug'
 import { promoteMarkdownSpecialBlocksNative } from '@/lib/db/api'
+import { detectCodeLanguage } from '@/lib/editor/code-languages'
 import { D3_CHART_DEFAULT_SOURCE } from '@/lib/editor/d3-chart'
 import { MAP_DEFAULT_SOURCE } from '@/lib/editor/map'
 import { parseVideoFence } from '@/lib/editor/video'
@@ -55,6 +57,16 @@ function promoteNode(node: JSONContent): JSONContent {
         attrs: { source: text.trim() || MAP_DEFAULT_SOURCE },
       }
     }
+
+    if (!language) {
+      const detected = detectCodeLanguage(text)
+      if (detected) {
+        return {
+          ...node,
+          attrs: { ...node.attrs, language: detected },
+        }
+      }
+    }
   }
 
   if (!node.content?.length) return node
@@ -83,8 +95,8 @@ export async function promoteMarkdownSpecialBlocksAsync(
   if (isTauriRuntime()) {
     try {
       return (await promoteMarkdownSpecialBlocksNative(doc)) as JSONContent
-    } catch {
-      /* fall through */
+    } catch (error) {
+      noteCaught('ipc', 'native markdown promote failed; using JS fallback', error)
     }
   }
   return promoteMarkdownSpecialBlocks(doc)

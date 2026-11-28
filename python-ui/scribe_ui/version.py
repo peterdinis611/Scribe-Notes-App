@@ -1,17 +1,32 @@
-"""App version chrome — keep in sync with package.json / crates/scribe-ui."""
+"""App version chrome. Installed package wins; otherwise package.json at the repo root."""
 
 from __future__ import annotations
 
+import json
 from importlib import metadata
+from pathlib import Path
 from typing import TypedDict
 
 
+def _checkout_version() -> str:
+    pkg = Path(__file__).resolve().parents[2] / "package.json"
+    try:
+        version = json.loads(pkg.read_text(encoding="utf-8")).get("version")
+    except (OSError, json.JSONDecodeError):
+        version = None
+    if isinstance(version, str) and version:
+        return version
+    return "0.0.0"
+
+
 def _package_version() -> str:
+    checkout = _checkout_version()
+    if checkout != "0.0.0":
+        return checkout
     try:
         return metadata.version("scribe-python-ui")
     except metadata.PackageNotFoundError:
-        # Editable / PYTHONPATH checkout without install.
-        return "5.5.0"
+        return checkout
 
 
 APP_VERSION: str = _package_version()

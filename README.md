@@ -1,10 +1,10 @@
-# Scribe 4.2
+# Scribe 5.6
 
 <p align="center">
   <img src="docs/screenshots/icon.png" alt="Scribe icon" width="96" height="96" />
 </p>
 
-Write documents. Link notes. **Scribe 4.2** is a local macOS rich-text editor with a library, templates, and multi-format export.
+Write documents. Link notes. **Scribe 5.6** is a local macOS rich-text editor with a library, templates, and multi-format export.
 
 Scribe runs locally on your Mac. No accounts, no cloud — documents, the database, and settings belong to the macOS user account running the app.
 
@@ -167,6 +167,7 @@ The dev server runs at `http://localhost:5174`. On first launch, Tauri downloads
 | `npm run nlp:debug` | Local AI debug CLI (stderr timings + sample analyze) |
 | `npm run nlp:test` | Python NLP unit tests |
 | `npm run mcp:install` | Build Rust Scribe Memory MCP (`scribe-mcp`) |
+| `npm run cli -- status` | Talk to the local library (`scribe-cli`) |
 | `npm run mcp` | Run MCP server (stdio, release) |
 | `npm run mcp:debug` | Run MCP server (debug build + `RUST_LOG=debug`) |
 
@@ -297,6 +298,7 @@ Scribe is a **local-first desktop app**: the React UI talks to a Rust Tauri shel
         │ same DB (optional)
 ┌───────┴────────┐
 │  scribe-mcp    │  Claude / Cursor tools over stdio
+│  scribe-cli    │  `scribe` commands on the same library
 └────────────────┘
 ```
 
@@ -311,6 +313,7 @@ Scribe is a **local-first desktop app**: the React UI talks to a Rust Tauri shel
 | SQLite / documents / sync | `crates/scribe-core/` + `src-tauri/src/commands/` |
 | Local AI algorithms | `nlp/scribe_nlp/` (exposed via `src-tauri/src/commands/nlp.rs`) |
 | Agent tools for Cursor/Claude | `crates/scribe-mcp/` |
+| Terminal commands on the library | `crates/scribe-cli/` |
 | Translations | `src/i18n/locales/{en,sk}.json` |
 
 ### Directory map
@@ -355,7 +358,8 @@ scribe/
 ├── crates/
 │   ├── scribe-core/              # Shared Rust library (DB, wiki, NLP types, placeholder text)
 │   ├── scribe-websockets/        # Local WS protocol + settings (FE: src/lib/websockets/)
-│   └── scribe-mcp/               # Optional MCP server binary
+│   ├── scribe-mcp/               # Optional MCP server binary
+│   └── scribe-cli/               # `scribe` CLI for the local library
 │
 ├── nlp/                          # Optional Local AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC methods: embed, analyze, placeholder, …

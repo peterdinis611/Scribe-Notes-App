@@ -131,8 +131,16 @@ impl RateLimiter {
             return false;
         };
         let now = Instant::now();
+        if guard.len() > 128 {
+            let idle = Duration::from_secs(10 * 60);
+            guard.retain(|_, times| {
+                times
+                    .last()
+                    .is_some_and(|stamp| now.saturating_duration_since(*stamp) < idle)
+            });
+        }
         let entry = guard.entry(key.to_string()).or_default();
-        entry.retain(|t| now.duration_since(*t) < window);
+        entry.retain(|t| now.saturating_duration_since(*t) < window);
         if entry.len() as u32 >= max {
             return false;
         }

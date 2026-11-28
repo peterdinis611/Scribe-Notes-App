@@ -1,4 +1,3 @@
-import type { JSONContent } from '@tiptap/core'
 import { createCollection, type Collection } from '@tanstack/react-db'
 import { localOnlyCollectionOptions } from '@tanstack/db'
 import {
@@ -8,10 +7,12 @@ import {
   deleteCustomTemplateCategory,
   listCustomTemplateCategories,
   listCustomTemplates,
+  updateCustomTemplate,
 } from '@/lib/db/api'
 import type { CustomTemplateCategory } from '@/lib/templates/categories'
 import { createCustomCategory } from '@/lib/templates/categories'
 import type { CustomDocumentTemplate } from '@/lib/templates/custom'
+import { parseTemplateContentJson } from '@/lib/templates/simple-editor-content'
 import { kvGet, kvRemove, kvSet } from '@/lib/storage/kv'
 import {
   readCustomTemplateCategories,
@@ -151,24 +152,24 @@ async function migrateLegacyLocalStorage() {
 }
 
 export function toStoredTemplate(template: CustomDocumentTemplate): StoredCustomTemplateRow {
+  const contentJson =
+    template.contentCorrupt && typeof template.contentJsonRaw === 'string'
+      ? template.contentJsonRaw
+      : JSON.stringify(template.content)
+
   return {
     id: template.id,
     name: template.name,
     description: template.description,
     category: template.category,
     title: template.title,
-    contentJson: JSON.stringify(template.content),
+    contentJson,
     createdAt: template.createdAt,
   }
 }
 
 export function fromStoredTemplate(row: StoredCustomTemplateRow): CustomDocumentTemplate {
-  let content: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }
-  try {
-    content = JSON.parse(row.contentJson) as JSONContent
-  } catch {
-    // Keep fallback content for corrupted rows.
-  }
+  const { content, corrupt } = parseTemplateContentJson(row.contentJson)
 
   return {
     id: row.id,
@@ -179,6 +180,9 @@ export function fromStoredTemplate(row: StoredCustomTemplateRow): CustomDocument
     content,
     isCustom: true,
     createdAt: row.createdAt,
+    ...(corrupt
+      ? { contentCorrupt: true, contentJsonRaw: row.contentJson }
+      : {}),
   }
 }
 
@@ -230,6 +234,46 @@ export async function insertStoredTemplate(template: CustomDocumentTemplate) {
     createdAt: row.createdAt,
   })
   customTemplatesCollection.insert(row)
+}
+
+export async function updateStoredTemplate(template: CustomDocumentTemplate) {
+  await initTemplateCollections()
+  if (!customTemplatesCollection) {
+    throw new Error('Šablóny nie sú pripravené')
+  }
+
+  const row = toStoredTemplate(template)
+  const updateContent = !template.contentCorrupt
+  const updated = await updateCustomTemplate({
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    category: row.category,
+    title: row.title,
+    contentJson: row.contentJson,
+    updateContent,
+  })
+
+  if (customTemplatesCollection.has(row.id)) {
+    customTemplatesCollection.update(row.id, (draft) => {
+      draft.name = updated.name
+      draft.description = updated.description
+      draft.category = updated.category
+      draft.title = updated.title
+      draft.contentJson = updated.contentJson
+      draft.createdAt = updated.createdAt
+    })
+  } else {
+    customTemplatesCollection.insert({
+      id: updated.id,
+      name: updated.name,
+      description: updated.description,
+      category: updated.category,
+      title: updated.title,
+      contentJson: updated.contentJson,
+      createdAt: updated.createdAt,
+    })
+  }
 }
 
 export async function deleteStoredCategory(id: string) {

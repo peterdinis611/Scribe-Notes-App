@@ -1,7 +1,7 @@
 {
   "name": "scribe",
   "private": true,
-  "version": "5.5.0",
+  "version": "5.6.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -45,6 +45,9 @@
     "mcp:http:debug": "RUST_LOG=debug cargo run -p scribe-mcp -- --http",
     "mcp:build": "cargo build --release -p scribe-mcp",
     "mcp:install": "cargo build --release -p scribe-mcp",
+    "cli": "cargo run --release -p scribe-cli --",
+    "cli:debug": "cargo run -p scribe-cli --",
+    "cli:build": "cargo build --release -p scribe-cli",
     "nlp:health": "printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"health\",\"params\":{}}' | python3 nlp/scribe_nlp/__main__.py",
     "nlp:debug": "SCRIBE_NLP_DEBUG=1 PYTHONPATH=nlp python3 -m scribe_nlp.debug_cli",
     "nlp:test": "PYTHONPATH=nlp python3 -m unittest discover -s nlp/tests -p 'test_*.py'",

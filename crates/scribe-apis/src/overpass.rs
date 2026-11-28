@@ -1,7 +1,7 @@
 //! OSM Overpass API — nearby POIs (cafés, libraries, …).
 
 use crate::error::{ApiError, ApiResult};
-use crate::http::USER_AGENT;
+use crate::http::{pace, USER_AGENT};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -55,6 +55,7 @@ pub fn nearby_pois(
     let query = format!(
         "[out:json][timeout:25];\n(\n{filters});\nout center {limit};"
     );
+    pace(OVERPASS_URL);
     let response = ureq::post(OVERPASS_URL)
         .set("User-Agent", USER_AGENT)
         .set("Content-Type", "application/x-www-form-urlencoded")
