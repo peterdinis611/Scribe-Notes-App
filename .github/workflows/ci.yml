@@ -124,7 +124,7 @@ jobs:
         run: cargo clippy -p scribe-apis --locked --all-targets -- -D warnings
 
       - name: Clippy scribe-cli
-        run: cargo clippy -p scribe-cli --locked --all-targets -- -D warnings
+        run: cargo clippy -p scribe-cli --locked --all-targets --no-deps -- -D warnings
 
       - name: Test workspace crates (exclude app)
         run: cargo test --workspace --exclude app --locked

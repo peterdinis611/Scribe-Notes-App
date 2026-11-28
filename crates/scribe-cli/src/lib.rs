@@ -179,12 +179,23 @@ fn dispatch(store: &ScribeStore, db_path: String, request: &Request) -> Result<S
             }
             Ok(hits
                 .iter()
-                .map(|hit| format!("{}\t{}\n  {}", hit.document_id, hit.title, hit.snippet.trim()))
+                .map(|hit| {
+                    format!(
+                        "{}\t{}\n  {}",
+                        hit.document_id,
+                        hit.title,
+                        hit.snippet.trim()
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join("\n")
                 + "\n")
         }
-        Command::New { title, body, folder } => {
+        Command::New {
+            title,
+            body,
+            folder,
+        } => {
             let note = store.create_note(title, body.as_deref(), folder.as_deref())?;
             if request.json {
                 return to_json(&note);
@@ -275,14 +286,10 @@ mod tests {
     use super::*;
 
     fn temp_db() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "scribe-cli-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("clock")
-                .as_nanos()
-        ));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("scribe-cli-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join("scribe.db");
         std::fs::File::create(&path).expect("empty db file");
@@ -364,14 +371,8 @@ mod tests {
             },
         ))
         .expect("append");
-        let shown = execute(&request(
-            db.clone(),
-            Command::Show {
-                id,
-                raw: false,
-            },
-        ))
-        .expect("show again");
+        let shown =
+            execute(&request(db.clone(), Command::Show { id, raw: false })).expect("show again");
         assert!(shown.contains("and bread"), "{shown}");
 
         let status = execute(&request(db, Command::Status)).expect("status");
@@ -393,11 +394,7 @@ mod tests {
         ))
         .expect("folder");
         assert!(created.contains("Inbox"), "{created}");
-        let listed = execute(&request(
-            db,
-            Command::Folders { action: None },
-        ))
-        .expect("folders");
+        let listed = execute(&request(db, Command::Folders { action: None })).expect("folders");
         assert!(listed.contains("Inbox"), "{listed}");
     }
 }
