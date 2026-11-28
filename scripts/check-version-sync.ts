@@ -60,6 +60,7 @@ export function checkVersionSync() {
     ['crates/scribe-ai/Cargo.toml', cargoVersion('crates/scribe-ai/Cargo.toml')],
     ['crates/scribe-audit/Cargo.toml', cargoVersion('crates/scribe-audit/Cargo.toml')],
     ['crates/scribe-mcp/Cargo.toml', cargoVersion('crates/scribe-mcp/Cargo.toml')],
+    ['crates/scribe-cli/Cargo.toml', cargoVersion('crates/scribe-cli/Cargo.toml')],
     ['crates/scribe-ui/Cargo.toml', cargoVersion('crates/scribe-ui/Cargo.toml')],
     ['crates/scribe-video/Cargo.toml', cargoVersion('crates/scribe-video/Cargo.toml')],
     ['crates/scribe-websockets/Cargo.toml', cargoVersion('crates/scribe-websockets/Cargo.toml')],

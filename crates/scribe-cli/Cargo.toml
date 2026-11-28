@@ -1,0 +1,18 @@
+[package]
+name = "scribe-cli"
+version = "5.6.0"
+edition = "2021"
+rust-version = "1.89.0"
+license = "MIT"
+authors = ["Peter Dinis"]
+description = "Command-line access to the local Scribe library"
+
+[[bin]]
+name = "scribe"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+scribe-core = { path = "../scribe-core" }
+serde = "1.0"
+serde_json = "1.0"

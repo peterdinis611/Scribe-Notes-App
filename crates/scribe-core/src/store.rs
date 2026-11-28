@@ -3146,6 +3146,23 @@ pub fn mcp_write_allowed_from_env() -> bool {
     )
 }
 
+/// Open the desktop library for a local tool.
+/// Writable opens run migrations. Read-only opens never write.
+pub fn open_library(db_path: Option<PathBuf>, writable: bool) -> Result<OpenStoreResult, String> {
+    let db_path = db_path.unwrap_or_else(default_db_path);
+    assert_db_exists(&db_path)?;
+    let store = if writable {
+        open_writable(&db_path)?
+    } else {
+        open_readonly(&db_path)?
+    };
+    Ok(OpenStoreResult {
+        store,
+        writable,
+        db_path,
+    })
+}
+
 pub fn open_scribe_store(db_path: Option<PathBuf>) -> Result<OpenStoreResult, String> {
     let db_path = db_path.unwrap_or_else(default_db_path);
     assert_db_exists(&db_path)?;
