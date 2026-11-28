@@ -86,6 +86,10 @@ jobs:
         run: python3 scripts/check_tauri_path_commands.py
       - name: Check command permission groups
         run: python3 scripts/check_tauri_command_permissions.py
+      - name: Check app version stays on package.json
+        run: python3 scripts/check_app_version.py
+      - name: Check empty catch blocks do not grow
+        run: python3 scripts/check_empty_catch.py
 
   # Pure workspace crates (no Tauri / WebKit). Fast feedback for scribe-audit et al.
   rust-libs:

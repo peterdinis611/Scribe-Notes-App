@@ -92,6 +92,7 @@ import { recallEditorSession } from '@/lib/editor/editor-session'
 import { insertDocumentMediaFromFiles } from '@/lib/editor/image-utils'
 import { printDocumentFromContent } from '@/lib/export/print-document'
 import { navigateViaWikiLink } from '@/lib/navigation'
+import { noteCaught } from '@/lib/debug'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -313,8 +314,8 @@ export function DocumentEditor() {
         if (setEditorContent(editor, JSON.parse(contentJson) as object, { emitUpdate: false })) {
           return true
         }
-      } catch {
-        // Fall through to TipTap markdown parse / plain text.
+      } catch (error) {
+        noteCaught('fe', 'markdown parse failed; falling back', error)
       }
 
       if (

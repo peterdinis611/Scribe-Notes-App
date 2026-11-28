@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { noteCaught } from '@/lib/debug'
 import type { Content, Editor } from '@tiptap/react'
 import type { SetContentOptions } from '@tiptap/core'
 
@@ -49,7 +50,8 @@ export function setEditorContent(
 
   try {
     return editor.commands.setContent(content, options) !== false
-  } catch {
+  } catch (error) {
+    noteCaught('fe', 'setEditorContent failed', error)
     return false
   }
 }

@@ -7,6 +7,7 @@ import { ScribeSyntaxHighlighter } from '@/components/editor/ScribeSyntaxHighlig
 import { copyCodeBlockToClipboard } from '@/lib/editor/code-block-clipboard'
 import { detectCodeLanguage, getCodeLanguageLabel } from '@/lib/editor/code-languages'
 import { cn } from '@/lib/utils'
+import { noteCaught } from '@/lib/debug'
 import { toast } from '@/lib/toast'
 import { IconTooltip } from '@/components/ui/tooltip'
 
@@ -37,8 +38,9 @@ export function CodeBlockView({ node, updateAttributes, selected, editor }: Node
       setCopied(true)
       toast.success(t('codeBlock.copiedToast'))
       window.setTimeout(() => setCopied(false), 1600)
-    } catch {
+    } catch (error) {
       setCopied(false)
+      noteCaught('fe', 'copy code block failed', error)
       toast.error(t('codeBlock.copyFailed'))
     }
   }
