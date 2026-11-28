@@ -1,7 +1,7 @@
 //! arXiv Atom API — preprint search (no key). Parses Atom XML lightly.
 
 use crate::error::{ApiError, ApiResult};
-use crate::http::USER_AGENT;
+use crate::http::{pace, USER_AGENT};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -18,6 +18,7 @@ pub struct ArxivPaper {
 }
 
 fn get_text(url: &str) -> ApiResult<String> {
+    pace(url);
     let response = ureq::get(url)
         .set("User-Agent", USER_AGENT)
         .set("Accept", "application/atom+xml, application/xml, text/xml")

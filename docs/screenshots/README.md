@@ -1,25 +1,21 @@
 # Screenshots
 
-App screenshots used in the root README files.
+README images. Source of truth for the version string is `package.json` (currently 5.6).
 
-| File | Description |
-|------|-------------|
-| `icon.png` | App icon |
-| `home.png` | Home / welcome screen |
-| `templates.png` | New document · template picker |
-| `onboarding.png` | First-run onboarding dialog |
-| `editor.png` | Document editor (print layout + library) |
-| `docs.png` | In-app documentation |
-| `graph.png` | Wiki connection map |
-| `settings-appearance.png` | Settings · Appearance |
-| `settings-nlp.png` | Settings · Local AI |
-| `settings-mcp.png` | Settings · MCP |
+Capture a **filled** screen, not an empty state:
 
-Captured from the running UI (v2.3.0). To refresh:
+| File | Show |
+|------|------|
+| `home.png` | Home with recent notes, not a blank hero |
+| `editor.png` | A real note: headings, list, wiki link, library |
+| `templates.png` | The template grid, not a cropped dialog |
+| `graph.png` | A map with nodes and edges |
+| `onboarding.png` | Step 1, “don’t show again” unchecked |
+| `docs.png` | Docs with a topic open |
+| `settings-*.png` | The section, cropped to the window |
 
 ```bash
-npm run tauri:dev
-# or: npm run dev  → open http://127.0.0.1:5174
-# then save PNGs here and resize with:
-sips -Z 1400 docs/screenshots/<name>.png --out docs/screenshots/<name>.png
+# 2× of the 820px README width. Then compress in place.
+sips -Z 1640 docs/screenshots/<name>.png --out docs/screenshots/<name>.png
+python3 scripts/optimize_screenshots.py
 ```

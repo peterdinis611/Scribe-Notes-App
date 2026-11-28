@@ -464,49 +464,25 @@ export function TemplatePicker({ open, onClose, onSelect }: TemplatePickerProps)
                     <span className="ml-1 opacity-60">{categoryCounts[key] ?? 0}</span>
                   </FilterChip>
                 ))}
-              </div>
-
-              <div className="rounded-[var(--radius-sm)] border border-dashed border-[color-mix(in_srgb,var(--color-accent)_28%,var(--color-border))] bg-[color-mix(in_srgb,var(--color-accent)_4%,var(--color-surface))] px-3 py-2.5">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="m-0 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]">
-                    {t('templates.myCategories')}
-                    {customCategories.length > 0 && (
-                      <span className="ml-1.5 font-sans text-[11px] font-normal normal-case tracking-normal opacity-70">
-                        ({customCategories.length})
-                      </span>
-                    )}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-[11px] text-[var(--color-accent)] hover:text-[var(--color-accent)]"
-                    onClick={() => void handleCreateCategory()}
+                {customCategories.map((item) => (
+                  <CustomCategoryFilterChip
+                    key={item.id}
+                    active={category === item.id}
+                    count={categoryCounts[item.id] ?? 0}
+                    onSelect={() => setCategory(item.id)}
+                    onDelete={() => void handleDeleteCategory(item)}
                   >
-                    <Plus className="h-3 w-3" />
-                    {t('templates.addCategory')}
-                  </Button>
-                </div>
-
-                {customCategories.length === 0 ? (
-                  <p className="m-0 text-[12px] text-[var(--color-muted-foreground)]">
-                    {t('templates.noCustomCategories')}
-                  </p>
-                ) : (
-                  <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto pr-1">
-                    {customCategories.map((item) => (
-                      <CustomCategoryFilterChip
-                        key={item.id}
-                        active={category === item.id}
-                        count={categoryCounts[item.id] ?? 0}
-                        onSelect={() => setCategory(item.id)}
-                        onDelete={() => void handleDeleteCategory(item)}
-                      >
-                        {item.name}
-                      </CustomCategoryFilterChip>
-                    ))}
-                  </div>
-                )}
+                    {item.name}
+                  </CustomCategoryFilterChip>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => void handleCreateCategory()}
+                  className="titlebar-no-drag inline-flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[color-mix(in_srgb,var(--color-accent)_35%,var(--color-border))] px-2.5 text-[12px] text-[var(--color-accent)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t('templates.addCategory')}
+                </button>
               </div>
             </div>
 

@@ -1,7 +1,7 @@
 //! EU VIES VAT number validation via official SOAP checkVatService.
 
 use crate::error::{ApiError, ApiResult};
-use crate::http::USER_AGENT;
+use crate::http::{pace, USER_AGENT};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,6 +73,7 @@ pub fn check_vat(country: &str, vat_number: &str) -> ApiResult<VatCheck> {
   </soapenv:Body>
 </soapenv:Envelope>"#
     );
+    pace("https://ec.europa.eu/taxation_customs/vies/services/checkVatService");
     let response = ureq::post("https://ec.europa.eu/taxation_customs/vies/services/checkVatService")
         .set("User-Agent", USER_AGENT)
         .set("Content-Type", "text/xml; charset=utf-8")
