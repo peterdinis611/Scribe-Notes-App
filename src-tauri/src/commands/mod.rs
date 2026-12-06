@@ -13,6 +13,7 @@ pub mod documents;
 pub mod folders;
 pub mod templates;
 pub mod images;
+pub mod math;
 pub mod import_export;
 pub mod native_pipeline;
 pub mod revisions;

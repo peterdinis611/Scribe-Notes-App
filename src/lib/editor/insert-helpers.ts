@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import { findParentNode } from '@tiptap/core'
-import { MATH_JS_EXAMPLES } from '@/lib/editor/math-js'
+import { MATH_EXAMPLES } from '@/lib/math'
 import {
   D3_CHART_DEFAULT_SOURCE,
   stringifyD3ChartSpec,
@@ -22,7 +22,7 @@ export async function insertInlineMath(editor: Editor) {
   const result = await promptMathExpressionDialog({
     mode: 'inline',
     intent: 'insert',
-    initialExpression: MATH_JS_EXAMPLES.inline,
+    initialExpression: MATH_EXAMPLES.inline,
   })
   if (!result || result.clear || !result.expression || editor.isDestroyed) return
   editor.chain().focus().insertMathInline({ expression: result.expression }).run()
@@ -32,7 +32,7 @@ export async function insertBlockMath(editor: Editor) {
   const result = await promptMathExpressionDialog({
     mode: 'block',
     intent: 'insert',
-    initialExpression: MATH_JS_EXAMPLES.block,
+    initialExpression: MATH_EXAMPLES.block,
   })
   if (!result || result.clear || !result.expression || editor.isDestroyed) return
   editor.chain().focus().insertMathBlock({ expression: result.expression }).run()

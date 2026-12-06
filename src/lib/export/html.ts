@@ -6,7 +6,7 @@ import {
   codeHighlightKey,
   type CodeHighlightBlock,
 } from '@/lib/export/highlight-code'
-import { evaluateMathExpression } from '@/lib/editor/math-js'
+import { evaluateMathExpression } from '@/lib/math'
 import { renderD3ChartSource } from '@/lib/editor/d3-chart'
 import { renderMermaidSource } from '@/lib/editor/mermaid'
 import { mapEmbedHref, mapOsmHref, parseMapSpec } from '@/lib/editor/map'

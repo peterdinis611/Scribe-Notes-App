@@ -35,7 +35,6 @@ regex = "1"
 keyring = "3"
 base64 = "0.22"
 fontdb = "0.23"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
 scribe-core = { path = "../crates/scribe-core", features = ["enhance"] }
 scribe-agent = { path = "../crates/scribe-agent" }
 scribe-ai = { path = "../crates/scribe-ai" }
@@ -49,6 +48,9 @@ scribe-websockets = { path = "../crates/scribe-websockets", features = ["server"
 scribe-logging = { path = "../crates/scribe-logging" }
 scribe-apis = { path = "../crates/scribe-apis" }
 scribe-export = { path = "../crates/scribe-export" }
+scribe-images = { path = "../crates/scribe-images" }
+scribe-math = { path = "../crates/scribe-math" }
+scribe-guard = { path = "../crates/scribe-guard" }
 sha2 = "0.10"
 tauri-plugin-persisted-scope = { version = "2.3.7", features = ["protocol-asset"] }
 tauri-plugin-positioner = { version = "2.4.0", features = ["tray-icon"] }

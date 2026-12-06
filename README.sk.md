@@ -360,7 +360,9 @@ scribe/
 │   ├── scribe-core/              # Zdieľaná Rust knižnica (DB, wiki, NLP typy, placeholder text)
 │   ├── scribe-mcp/               # Voliteľný MCP server binary
 │   ├── scribe-cli/               # príkaz `scribe` nad lokálnou knižnicou
-│   └── scribe-export/            # docx, epub, html a konverzia Apple dokumentov
+│   ├── scribe-export/            # docx, epub, html a konverzia Apple dokumentov
+│   ├── scribe-images/            # zmenšenie, prekódovanie, odstránenie pozadia
+│   └── scribe-guard/             # limit lokálneho HTTP a krátke tokeny
 │
 ├── nlp/                          # Voliteľná Lokálna AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC metódy: embed, analyze, placeholder, …

@@ -73,7 +73,9 @@ pub fn remove_background_image(img: &DynamicImage, tolerance: u32) -> Result<Dyn
 
     let removed = visited.iter().filter(|v| **v).count();
     if removed == 0 {
-        return Err("No background region found — try a higher tolerance or a flatter backdrop.".into());
+        return Err(
+            "No background region found — try a higher tolerance or a flatter backdrop.".into(),
+        );
     }
     if removed as u32 == w * h {
         return Err("Entire image matched the background — adjust tolerance.".into());
@@ -123,7 +125,12 @@ fn estimate_background(img: &RgbaImage) -> Rgba<u8> {
         sum[2] += px[2] as u32;
     }
     let n = samples.len() as u32;
-    Rgba([(sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8, 255])
+    Rgba([
+        (sum[0] / n) as u8,
+        (sum[1] / n) as u8,
+        (sum[2] / n) as u8,
+        255,
+    ])
 }
 
 fn color_dist(a: Rgba<u8>, b: Rgba<u8>) -> u32 {

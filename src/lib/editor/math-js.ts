@@ -1,4 +1,5 @@
 import { all, create, typed, type MathJsStatic, type Parser } from 'mathjs'
+import type { MathEvaluation } from '@/lib/math/types'
 
 const math = create(all, {}) as MathJsStatic
 
@@ -70,11 +71,9 @@ math.import(
   { override: true },
 )
 
-export type MathEvaluation =
-  | { ok: true; expression: string; result: string }
-  | { ok: false; expression: string; error: string }
+export type { MathEvaluation } from '@/lib/math/types'
 
-export const MATH_JS_EXAMPLES = {
+export const MATH_EXAMPLES = {
   inline: 'sqrt(2) * sin(pi / 4)',
   block: 'f(x) = x^2\nintegrate(f, 0, 1)',
   chips: [
@@ -92,6 +91,9 @@ export const MATH_JS_EXAMPLES = {
     'a = 2\nb = 8\na^b',
   ],
 } as const
+
+/** @deprecated Prefer `MATH_EXAMPLES` — kept for existing imports. */
+export const MATH_JS_EXAMPLES = MATH_EXAMPLES
 
 type ResultSetLike = { entries: unknown[] }
 

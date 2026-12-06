@@ -360,7 +360,9 @@ scribe/
 │   ├── scribe-websockets/        # Local WS protocol + settings (FE: src/lib/websockets/)
 │   ├── scribe-mcp/               # Optional MCP server binary
 │   ├── scribe-cli/               # `scribe` CLI for the local library
-│   └── scribe-export/            # docx, epub, html, and Apple document conversion
+│   ├── scribe-export/            # docx, epub, html, and Apple document conversion
+│   ├── scribe-images/            # resize, re-encode, background removal
+│   └── scribe-guard/             # loopback rate limit and bearer tokens
 │
 ├── nlp/                          # Optional Local AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC methods: embed, analyze, placeholder, …

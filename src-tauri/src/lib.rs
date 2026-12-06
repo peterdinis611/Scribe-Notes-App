@@ -7,6 +7,7 @@ mod db;
 mod websockets;
 mod export;
 mod images;
+mod math;
 mod libraries;
 mod nlp;
 mod pdf_native;
@@ -342,6 +343,8 @@ pub fn run() {
             commands::ui::toast_settings_from_json,
             commands::ui::resolve_toast_duration,
             commands::ui::toast_position_class,
+            commands::math::evaluate_math_expression,
+            commands::math::compile_math_expression,
             commands::websockets::default_websocket_settings,
             commands::websockets::normalize_websocket_settings,
             commands::websockets::websocket_settings_from_json,

@@ -55,10 +55,7 @@ impl PathAccessGate {
             return Ok(canonical);
         }
 
-        Err(format!(
-            "Prístup k súboru zamietnutý: {}",
-            path.display()
-        ))
+        Err(format!("Prístup k súboru zamietnutý: {}", path.display()))
     }
 
     pub fn validate_reveal(
@@ -311,7 +308,10 @@ mod tests {
         }
         // Nested normal paths (and odd-but-safe filenames) still work.
         for rel in ["a/b/c.md", "notes/2026/01/x.scribe", "file.txt", "....dots"] {
-            assert!(safe_join_under(&base, rel).is_ok(), "expected allow for {rel:?}");
+            assert!(
+                safe_join_under(&base, rel).is_ok(),
+                "expected allow for {rel:?}"
+            );
         }
         let _ = fs::remove_dir_all(base);
     }

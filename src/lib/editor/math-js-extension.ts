@@ -1,14 +1,23 @@
 import { Extension, mergeAttributes, Node } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/core'
-import { evaluateMathExpression } from '@/lib/editor/math-js'
+import {
+  canUseNativeMath,
+  evaluateMathExpression,
+  evaluateMathExpressionNative,
+  type MathEvaluation,
+} from '@/lib/math'
 
 type MathNodeOptions = {
   onEdit?: (editor: Editor, node: PMNode, pos: number, expression: string) => void
 }
 
-function renderMathNodeContent(container: HTMLElement, expression: string, display: 'inline' | 'block') {
-  const evaluation = evaluateMathExpression(expression)
+function applyEvaluationDom(
+  container: HTMLElement,
+  expression: string,
+  display: 'inline' | 'block',
+  evaluation: MathEvaluation,
+) {
   container.replaceChildren()
 
   const exprEl = document.createElement('span')
@@ -27,12 +36,41 @@ function renderMathNodeContent(container: HTMLElement, expression: string, displ
     resultEl.textContent = evaluation.result
     container.appendChild(resultEl)
     container.classList.remove('math-js-node--error')
+    container.removeAttribute('title')
   } else if (expression.trim()) {
     container.classList.add('math-js-node--error')
     container.title = evaluation.error
   } else {
     container.classList.remove('math-js-node--error')
+    container.removeAttribute('title')
   }
+}
+
+function renderMathNodeContent(
+  container: HTMLElement,
+  expression: string,
+  display: 'inline' | 'block',
+  generation: { current: number },
+) {
+  const local = evaluateMathExpression(expression)
+  applyEvaluationDom(container, expression, display, local)
+
+  if (!canUseNativeMath() || !expression.trim()) return
+
+  const token = ++generation.current
+  void evaluateMathExpressionNative(expression)
+    .then((native) => {
+      if (token !== generation.current) return
+      if (container.getAttribute('data-expression') !== expression) return
+      if (native.ok === local.ok) {
+        if (native.ok && local.ok && native.result === local.result) return
+        if (!native.ok && !local.ok && native.error === local.error) return
+      }
+      applyEvaluationDom(container, expression, display, native)
+    })
+    .catch(() => {
+      /* keep local math.js render */
+    })
 }
 
 function createMathNodeView(display: 'inline' | 'block', options: MathNodeOptions) {
@@ -51,10 +89,12 @@ function createMathNodeView(display: 'inline' | 'block', options: MathNodeOption
       wrapper.classList.add('math-js-node--editable')
     }
     wrapper.dataset.type = display === 'inline' ? 'math-inline' : 'math-block'
+    const generation = { current: 0 }
 
     const render = (currentNode: PMNode) => {
-      wrapper.setAttribute('data-expression', currentNode.attrs.expression ?? '')
-      renderMathNodeContent(wrapper, String(currentNode.attrs.expression ?? ''), display)
+      const expression = String(currentNode.attrs.expression ?? '')
+      wrapper.setAttribute('data-expression', expression)
+      renderMathNodeContent(wrapper, expression, display, generation)
     }
 
     const handleClick = (event: Event) => {
@@ -78,6 +118,7 @@ function createMathNodeView(display: 'inline' | 'block', options: MathNodeOption
         return true
       },
       destroy() {
+        generation.current += 1
         wrapper.removeEventListener('click', handleClick)
       },
     }
