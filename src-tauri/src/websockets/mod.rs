@@ -49,15 +49,19 @@ impl WebsocketServerState {
     }
 }
 
-impl WebsocketTokenAuth for TokenSession {
+/// Local newtypes — foreign trait + foreign type would violate orphan rules.
+struct WebsocketSessionAuth(Arc<TokenSession>);
+struct WebsocketLimiter(Arc<RateLimiter>);
+
+impl WebsocketTokenAuth for WebsocketSessionAuth {
     fn is_valid(&self, token: &str) -> bool {
-        TokenSession::is_valid(self, token)
+        self.0.is_valid(token)
     }
 }
 
-impl WebsocketRateLimit for RateLimiter {
+impl WebsocketRateLimit for WebsocketLimiter {
     fn check(&self, client_key: &str) -> bool {
-        RateLimiter::check(self, client_key)
+        self.0.check(client_key)
     }
 }
 
@@ -119,8 +123,8 @@ pub fn websockets_start(
 
     let stop = Arc::new(AtomicBool::new(false));
     let stop_thread = Arc::clone(&stop);
-    let session_thread = Arc::clone(&session);
-    let limiter_thread = Arc::clone(&limiter);
+    let session_auth = Arc::new(WebsocketSessionAuth(Arc::clone(&session)));
+    let limiter_auth = Arc::new(WebsocketLimiter(Arc::clone(&limiter)));
     let hub_thread = Arc::clone(&hub);
     let settings_thread = settings.clone();
 
@@ -130,8 +134,8 @@ pub fn websockets_start(
             match listener.accept() {
                 Ok((stream, peer)) => {
                     let _ = stream.set_nonblocking(false);
-                    let session = Arc::clone(&session_thread);
-                    let limiter = Arc::clone(&limiter_thread);
+                    let session = Arc::clone(&session_auth);
+                    let limiter = Arc::clone(&limiter_auth);
                     let hub = Arc::clone(&hub_thread);
                     let settings = settings_thread.clone();
                     std::thread::spawn(move || {

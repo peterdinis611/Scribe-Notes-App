@@ -206,6 +206,8 @@ logging	logging_stats
 logging	logging_status
 logging	logging_write
 logging	normalize_logging_settings
+math	compile_math_expression
+math	evaluate_math_expression
 native_pipeline	add_alias_tag
 native_pipeline	agenda_bucket_for_due
 native_pipeline	compile_documents

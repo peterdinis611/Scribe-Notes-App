@@ -1,0 +1,17 @@
+[[permission]]
+identifier = "allow-compile-math-expression"
+description = "Allow compile_math_expression"
+commands.allow = ["compile_math_expression"]
+
+[[permission]]
+identifier = "allow-evaluate-math-expression"
+description = "Allow evaluate_math_expression"
+commands.allow = ["evaluate_math_expression"]
+
+[[set]]
+identifier = "group-math"
+description = "Command group: math"
+permissions = [
+  "allow-compile-math-expression",
+  "allow-evaluate-math-expression",
+]

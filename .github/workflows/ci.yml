@@ -132,6 +132,9 @@ jobs:
       - name: Clippy scribe-images
         run: cargo clippy -p scribe-images --locked --all-targets --no-deps -- -D warnings
 
+      - name: Clippy scribe-math
+        run: cargo clippy -p scribe-math --locked --all-targets --no-deps -- -D warnings
+
       - name: Clippy scribe-guard
         run: cargo clippy -p scribe-guard --locked --all-targets --no-deps -- -D warnings
 
