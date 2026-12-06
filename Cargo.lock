@@ -193,6 +193,7 @@ dependencies = [
  "scribe-audit",
  "scribe-capture",
  "scribe-core",
+ "scribe-export",
  "scribe-logging",
  "scribe-sync",
  "scribe-toast",
@@ -4715,6 +4716,7 @@ version = "5.6.0"
 dependencies = [
  "clap",
  "scribe-core",
+ "scribe-export",
  "serde",
  "serde_json",
 ]
@@ -4746,6 +4748,19 @@ dependencies = [
  "simsimd",
  "two-face",
  "unicode-normalization",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "scribe-export"
+version = "5.6.0"
+dependencies = [
+ "chrono",
+ "regex",
+ "scribe-core",
+ "scribe-sync",
+ "serde_json",
  "uuid",
  "zip",
 ]

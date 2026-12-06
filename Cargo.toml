@@ -4,6 +4,7 @@ members = [
   "crates/scribe-core",
   "crates/scribe-mcp",
   "crates/scribe-cli",
+  "crates/scribe-export",
   "crates/scribe-agent",
   "crates/scribe-ai",
   "crates/scribe-audit",

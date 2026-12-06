@@ -359,7 +359,8 @@ scribe/
 │   ├── scribe-core/              # Shared Rust library (DB, wiki, NLP types, placeholder text)
 │   ├── scribe-websockets/        # Local WS protocol + settings (FE: src/lib/websockets/)
 │   ├── scribe-mcp/               # Optional MCP server binary
-│   └── scribe-cli/               # `scribe` CLI for the local library
+│   ├── scribe-cli/               # `scribe` CLI for the local library
+│   └── scribe-export/            # docx, epub, html, and Apple document conversion
 │
 ├── nlp/                          # Optional Local AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC methods: embed, analyze, placeholder, …

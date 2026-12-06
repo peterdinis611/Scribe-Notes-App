@@ -14,5 +14,6 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 scribe-core = { path = "../scribe-core" }
+scribe-export = { path = "../scribe-export" }
 serde = "1.0"
 serde_json = "1.0"

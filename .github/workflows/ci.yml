@@ -126,6 +126,9 @@ jobs:
       - name: Clippy scribe-cli
         run: cargo clippy -p scribe-cli --locked --all-targets --no-deps -- -D warnings
 
+      - name: Clippy scribe-export
+        run: cargo clippy -p scribe-export --locked --all-targets --no-deps -- -D warnings
+
       - name: Test workspace crates (exclude app)
         run: cargo test --workspace --exclude app --locked
 
