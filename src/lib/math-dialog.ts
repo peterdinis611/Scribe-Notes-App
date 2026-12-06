@@ -22,7 +22,7 @@ export function resolveMathDialog(value: MathDialogResult | null) {
   store.dispatch(setMathDialog({ open: false }))
 }
 
-/** Opens the math.js expression dialog. Resolves null if cancelled. */
+/** Opens the math expression dialog (math.js + scribe-math preview). Resolves null if cancelled. */
 export function promptMathExpressionDialog(
   request: MathDialogRequest,
 ): Promise<MathDialogResult | null> {

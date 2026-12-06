@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { evaluateMathExpression, MATH_JS_EXAMPLES } from '@/lib/editor/math-js'
+import {
+  evaluateMathExpression,
+  evaluateMathExpressionPreferNative,
+  MATH_EXAMPLES,
+  type MathEvaluation,
+} from '@/lib/math'
 import { resolveMathDialog } from '@/lib/math-dialog'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store/hooks'
@@ -22,6 +27,9 @@ export function MathExpressionDialogHost() {
   const fieldId = useId()
   const [value, setValue] = useState('')
   const deferred = useDeferredValue(value)
+  const [evaluation, setEvaluation] = useState<MathEvaluation>(() =>
+    evaluateMathExpression(''),
+  )
 
   useEffect(() => {
     if (!open || !dialog.open) return
@@ -33,7 +41,17 @@ export function MathExpressionDialogHost() {
     return () => window.cancelAnimationFrame(frame)
   }, [dialog, open])
 
-  const evaluation = useMemo(() => evaluateMathExpression(deferred), [deferred])
+  useEffect(() => {
+    let cancelled = false
+    // Instant local preview, then prefer scribe-math when Tauri is up.
+    setEvaluation(evaluateMathExpression(deferred))
+    void evaluateMathExpressionPreferNative(deferred).then((next) => {
+      if (!cancelled) setEvaluation(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [deferred])
 
   function close(result: Parameters<typeof resolveMathDialog>[0]) {
     resolveMathDialog(result)
@@ -87,7 +105,7 @@ export function MathExpressionDialogHost() {
                 rows={isBlock ? 6 : 3}
                 value={value}
                 spellCheck={false}
-                placeholder={isBlock ? MATH_JS_EXAMPLES.block : MATH_JS_EXAMPLES.inline}
+                placeholder={isBlock ? MATH_EXAMPLES.block : MATH_EXAMPLES.inline}
                 onChange={(event) => setValue(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') {
@@ -126,7 +144,7 @@ export function MathExpressionDialogHost() {
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {MATH_JS_EXAMPLES.chips.slice(0, isBlock ? 12 : 8).map((chip) => (
+              {MATH_EXAMPLES.chips.slice(0, isBlock ? 12 : 8).map((chip) => (
                 <button
                   key={chip}
                   type="button"

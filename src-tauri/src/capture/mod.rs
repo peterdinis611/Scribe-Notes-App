@@ -94,15 +94,19 @@ impl CaptureInbox for AppCaptureInbox {
     }
 }
 
-impl CaptureTokenAuth for TokenSession {
+/// Local newtypes — foreign trait + foreign type would violate orphan rules.
+struct CaptureSessionAuth(Arc<TokenSession>);
+struct CaptureLimiter(Arc<RateLimiter>);
+
+impl CaptureTokenAuth for CaptureSessionAuth {
     fn is_valid(&self, token: &str) -> bool {
-        TokenSession::is_valid(self, token)
+        self.0.is_valid(token)
     }
 }
 
-impl CaptureRateLimit for RateLimiter {
+impl CaptureRateLimit for CaptureLimiter {
     fn check(&self, client_key: &str) -> bool {
-        RateLimiter::check(self, client_key)
+        self.0.check(client_key)
     }
 }
 
@@ -219,10 +223,10 @@ pub fn capture_start(
 
     let stop = Arc::new(AtomicBool::new(false));
     let stop_thread = Arc::clone(&stop);
-    let session_thread = Arc::clone(&session);
+    let session_auth = CaptureSessionAuth(Arc::clone(&session));
+    let limiter_auth = CaptureLimiter(Arc::clone(&limiter));
     let form_nonce_thread = Arc::clone(&form_nonce);
     let last_activity_thread = Arc::clone(&last_activity);
-    let limiter_thread = Arc::clone(&limiter);
     let app_thread = app.clone();
 
     let join = std::thread::spawn(move || {
@@ -245,8 +249,8 @@ pub fn capture_start(
                         stream,
                         Some(peer),
                         &inbox,
-                        session_thread.as_ref(),
-                        limiter_thread.as_ref(),
+                        &session_auth,
+                        &limiter_auth,
                         &form_nonce_thread,
                         &last_activity_thread,
                     );

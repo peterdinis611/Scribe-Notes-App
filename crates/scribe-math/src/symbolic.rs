@@ -360,7 +360,7 @@ fn format_prec(expr: &Expr, parent_prec: u8) -> String {
                     "{} {} {}",
                     format_prec(left, prec),
                     op_s,
-                    format_prec(right, if *op == BinaryOp::Pow { prec } else { prec })
+                    format_prec(right, prec)
                 )
             };
             if prec < parent_prec {

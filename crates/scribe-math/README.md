@@ -2,9 +2,10 @@
 
 Compiled mathematical expressions for Scribe (Rust side).
 
-Pure domain crate — no Tauri / DOM. FE still uses math.js in the editor
-(`src/lib/editor/math-js.ts`); this crate mirrors the evaluate/compile contract
-for host, CLI, MCP, and offline use.
+Pure domain crate — no Tauri / DOM. The FE module `@/lib/math` calls
+`evaluate_math_expression` / `compile_math_expression` when Tauri is up, and
+falls back to math.js (`src/lib/editor/math-js.ts`) for sync TipTap renders and
+browser/unit-test contexts.
 
 ## Features
 

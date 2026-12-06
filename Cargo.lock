@@ -171,7 +171,7 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "app"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4661,7 +4661,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scribe-agent"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "regex",
@@ -4673,7 +4673,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-ai"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "regex",
  "serde",
@@ -4682,7 +4682,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-apis"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4692,7 +4692,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-audit"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "hex",
@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-capture"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4714,7 +4714,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-cli"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "clap",
  "scribe-core",
@@ -4725,7 +4725,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-core"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -4756,7 +4756,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-export"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "regex",
@@ -4769,7 +4769,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-guard"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "regex",
@@ -4777,14 +4777,14 @@ dependencies = [
 
 [[package]]
 name = "scribe-images"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "image",
 ]
 
 [[package]]
 name = "scribe-logging"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "fern",
@@ -4795,14 +4795,14 @@ dependencies = [
 
 [[package]]
 name = "scribe-math"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "scribe-mcp"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -4827,7 +4827,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-sync"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "dirs 6.0.0",
  "log",
@@ -4839,7 +4839,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-toast"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4847,7 +4847,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-ui"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "chrono",
  "dioxus",
@@ -4865,7 +4865,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-video"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4873,7 +4873,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-websockets"
-version = "5.6.0"
+version = "5.5.1"
 dependencies = [
  "http",
  "serde",

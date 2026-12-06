@@ -103,6 +103,13 @@ export const fuzzyRankStringsNative = (
     limit: limit ?? null,
   })
 
+/** Prefer `@/lib/math` — thin re-exports of scribe-math Tauri commands. */
+export {
+  compileMathExpressionNative,
+  evaluateMathExpressionNative,
+} from '@/lib/math/ipc'
+export type { MathEvaluation, NativeMathEvaluation } from '@/lib/math/types'
+
 export type FlashcardNativeInput = {
   kind?: string | null
   question: string

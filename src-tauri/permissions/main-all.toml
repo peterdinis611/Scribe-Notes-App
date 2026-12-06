@@ -17,6 +17,7 @@ permissions = [
   "group-libraries",
   "group-links",
   "group-logging",
+  "group-math",
   "group-native-pipeline",
   "group-nlp",
   "group-ocr",

@@ -7,9 +7,9 @@ describe('APP_VERSION', () => {
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/)
   })
 
-  it('matches the 5.6 release line', () => {
-    expect(APP_VERSION.startsWith('5.6.')).toBe(true)
-    expect(APP_SHORT_VERSION).toBe('5.6')
+  it('matches the 5.5 release line', () => {
+    expect(APP_VERSION.startsWith('5.5.')).toBe(true)
+    expect(APP_SHORT_VERSION).toBe('5.5')
   })
 
   it('matches package.json', () => {
