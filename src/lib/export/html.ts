@@ -6,7 +6,7 @@ import {
   codeHighlightKey,
   type CodeHighlightBlock,
 } from '@/lib/export/highlight-code'
-import { evaluateMathExpression } from '@/lib/math'
+import { evaluateMathExpression, evaluateMathExpressionPreferNative } from '@/lib/math'
 import { renderD3ChartSource } from '@/lib/editor/d3-chart'
 import { renderMermaidSource } from '@/lib/editor/mermaid'
 import { mapEmbedHref, mapOsmHref, parseMapSpec } from '@/lib/editor/map'
@@ -384,6 +384,29 @@ function collectMermaidSources(nodes?: TipTapNode[], into = new Set<string>()): 
   return into
 }
 
+function collectMathExpressions(nodes?: TipTapNode[], into = new Set<string>()): Set<string> {
+  for (const node of nodes ?? []) {
+    if (node.type === 'mathInline' || node.type === 'mathBlock') {
+      const expression = String(node.attrs?.expression ?? '').trim()
+      if (expression) into.add(expression)
+    }
+    collectMathExpressions(node.content, into)
+  }
+  return into
+}
+
+/** Prefetch native `scribe-math` results into the FE cache before sync HTML render. */
+export async function warmMathCacheForContent(contentJson: string): Promise<void> {
+  let doc: TipTapNode = { type: 'doc', content: [] }
+  try {
+    doc = JSON.parse(contentJson) as TipTapNode
+  } catch {
+    return
+  }
+  const expressions = [...collectMathExpressions(doc.content)]
+  await Promise.all(expressions.map((expression) => evaluateMathExpressionPreferNative(expression)))
+}
+
 function collectD3Sources(nodes?: TipTapNode[], into = new Set<string>()): Set<string> {
   for (const node of nodes ?? []) {
     if (node.type === 'd3Chart') {
@@ -630,6 +653,7 @@ export async function tiptapJsonToHtmlAsync(
       ? Promise.resolve(options.mermaidSvgBySource)
       : buildMermaidSvgMap(contentJson, 'neutral'),
     resolveDocumentCssBundle(pageSetup),
+    warmMathCacheForContent(contentJson),
   ])
   const d3SvgBySource = options?.d3SvgBySource ?? buildD3SvgMap(contentJson)
 

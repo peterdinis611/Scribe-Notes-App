@@ -4719,6 +4719,7 @@ dependencies = [
  "clap",
  "scribe-core",
  "scribe-export",
+ "scribe-math",
  "serde",
  "serde_json",
 ]
@@ -4743,6 +4744,7 @@ dependencies = [
  "regex",
  "rusqlite",
  "scribe-ai",
+ "scribe-math",
  "scribe-video",
  "serde",
  "serde_json",
@@ -4813,6 +4815,7 @@ dependencies = [
  "scribe-audit",
  "scribe-capture",
  "scribe-core",
+ "scribe-math",
  "scribe-sync",
  "scribe-toast",
  "scribe-ui",

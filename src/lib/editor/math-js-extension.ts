@@ -3,8 +3,9 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/core'
 import {
   canUseNativeMath,
-  evaluateMathExpression,
-  evaluateMathExpressionNative,
+  evaluateMathExpressionLocal,
+  evaluateMathExpressionPreferNative,
+  getCachedMathEvaluation,
   type MathEvaluation,
 } from '@/lib/math'
 
@@ -46,31 +47,51 @@ function applyEvaluationDom(
   }
 }
 
+function applyPendingDom(
+  container: HTMLElement,
+  expression: string,
+  display: 'inline' | 'block',
+) {
+  container.replaceChildren()
+  const exprEl = document.createElement('span')
+  exprEl.className = 'math-js-expression'
+  exprEl.textContent = expression || '…'
+  container.appendChild(exprEl)
+  if (display === 'block' && expression.trim()) {
+    const pending = document.createElement('span')
+    pending.className = 'math-js-result'
+    pending.textContent = ' …'
+    pending.setAttribute('aria-busy', 'true')
+    container.appendChild(pending)
+  }
+  container.classList.remove('math-js-node--error')
+  container.removeAttribute('title')
+}
+
 function renderMathNodeContent(
   container: HTMLElement,
   expression: string,
   display: 'inline' | 'block',
   generation: { current: number },
 ) {
-  const local = evaluateMathExpression(expression)
-  applyEvaluationDom(container, expression, display, local)
+  const cached = getCachedMathEvaluation(expression)
+  if (cached) {
+    applyEvaluationDom(container, expression, display, cached)
+  } else if (canUseNativeMath()) {
+    // Native-first: no math.js flash; show expression until scribe-math returns.
+    applyPendingDom(container, expression, display)
+  } else {
+    applyEvaluationDom(container, expression, display, evaluateMathExpressionLocal(expression))
+  }
 
   if (!canUseNativeMath() || !expression.trim()) return
 
   const token = ++generation.current
-  void evaluateMathExpressionNative(expression)
-    .then((native) => {
-      if (token !== generation.current) return
-      if (container.getAttribute('data-expression') !== expression) return
-      if (native.ok === local.ok) {
-        if (native.ok && local.ok && native.result === local.result) return
-        if (!native.ok && !local.ok && native.error === local.error) return
-      }
-      applyEvaluationDom(container, expression, display, native)
-    })
-    .catch(() => {
-      /* keep local math.js render */
-    })
+  void evaluateMathExpressionPreferNative(expression).then((native) => {
+    if (token !== generation.current) return
+    if (container.getAttribute('data-expression') !== expression) return
+    applyEvaluationDom(container, expression, display, native)
+  })
 }
 
 function createMathNodeView(display: 'inline' | 'block', options: MathNodeOptions) {

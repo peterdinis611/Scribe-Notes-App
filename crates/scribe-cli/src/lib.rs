@@ -113,6 +113,11 @@ pub enum Command {
     },
     /// List tags and how many notes use them.
     Tags,
+    /// Evaluate a math expression (`scribe-math`). No DB required.
+    Math {
+        /// Expression or multi-line script (math.js-compatible subset).
+        expression: String,
+    },
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -166,12 +171,41 @@ pub fn run() -> Result<(), String> {
             *body = read_piped_text()?;
         }
     }
+    if let Command::Math { expression } = &mut cli.command {
+        if expression.trim().is_empty() {
+            if let Some(piped) = read_piped_text()? {
+                *expression = piped;
+            }
+        }
+        let text = render_math(expression, cli.json)?;
+        print!("{text}");
+        if !text.is_empty() && !text.ends_with('\n') {
+            println!();
+        }
+        return Ok(());
+    }
     let text = execute(&cli.into_request())?;
     print!("{text}");
     if !text.is_empty() && !text.ends_with('\n') {
         println!();
     }
     Ok(())
+}
+
+fn render_math(expression: &str, as_json: bool) -> Result<String, String> {
+    let evaluation = scribe_math::evaluate(expression);
+    if as_json {
+        return serde_json::to_string_pretty(&evaluation).map_err(|e| e.to_string());
+    }
+    if evaluation.ok {
+        Ok(evaluation
+            .result
+            .unwrap_or_else(|| "undefined".to_string()))
+    } else {
+        Err(evaluation
+            .error
+            .unwrap_or_else(|| "Invalid expression".to_string()))
+    }
 }
 
 impl Cli {
@@ -393,6 +427,7 @@ fn dispatch(store: &ScribeStore, db_path: String, request: &Request) -> Result<S
                 .join("\n")
                 + "\n")
         }
+        Command::Math { expression } => render_math(expression, request.json),
     }
 }
 
@@ -881,5 +916,13 @@ mod tests {
             .create_note_from_tiptap("Tasks", &json, None)
             .expect("seed")
             .id
+    }
+
+    #[test]
+    fn math_command_evaluates_without_db() {
+        assert_eq!(render_math("2 + 3 * 4", false).expect("ok"), "14");
+        let json = render_math("sqrt(9)", true).expect("json");
+        assert!(json.contains("\"ok\": true") || json.contains("\"ok\":true"));
+        assert!(json.contains("3"));
     }
 }
