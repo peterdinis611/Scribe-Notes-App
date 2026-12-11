@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 pub const USER_AGENT: &str =
-    "ScribeNotes/5.5.1 (desktop; local-first; https://github.com/peterdinis611/Scribe-Notes-App)";
+    "ScribeNotes/5.5.2 (desktop; local-first; https://github.com/peterdinis611/Scribe-Notes-App)";
 
 const DEFAULT_TIMEOUT_SECS: u64 = 12;
 
