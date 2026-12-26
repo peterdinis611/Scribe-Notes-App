@@ -800,15 +800,11 @@ fn import_file_at_path(
                 now,
             )
         }
-        ImportFormat::Docx => {
-            let bytes = std::fs::read(&validated).map_err(|e| e.to_string())?;
+        ImportFormat::Docx | ImportFormat::Doc => {
             let title = import_title_from_path(&validated, "Importovaný dokument");
-            (
-                Uuid::new_v4().to_string(),
-                title,
-                scribe_core::docx_bytes_to_tiptap(&bytes)?,
-                now,
-            )
+            let id = Uuid::new_v4().to_string();
+            let content_json = import_word_content(&validated, &docs, &id)?;
+            (id, title, content_json, now)
         }
         ImportFormat::Xlsx => {
             let bytes = std::fs::read(&validated).map_err(|e| e.to_string())?;
@@ -1006,6 +1002,7 @@ enum ImportFormat {
     Text,
     Markdown,
     Docx,
+    Doc,
     Xlsx,
     Csv,
     Odt,
@@ -1020,6 +1017,45 @@ enum ImportFormat {
     Markup,
     Xml,
     Pdf,
+}
+
+fn import_word_content(path: &Path, documents_dir: &Path, document_id: &str) -> Result<String, String> {
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+
+    let (bytes, temp_docx) = if extension == "doc" {
+        match export::convert_word_to_docx(path) {
+            Ok(temp) => {
+                let bytes = std::fs::read(&temp).map_err(|e| e.to_string())?;
+                (bytes, Some(temp))
+            }
+            Err(_) => {
+                let text = export::import_text_from_file(path)?;
+                return Ok(export::text_to_tiptap_json(&text));
+            }
+        }
+    } else {
+        (std::fs::read(path).map_err(|e| e.to_string())?, None)
+    };
+
+    let result = match scribe_core::import_docx(&bytes) {
+        Ok(imported) => scribe_core::materialize_docx_images(documents_dir, document_id, imported),
+        Err(error) => {
+            if scribe_core::looks_like_ole(&bytes) {
+                export::import_text_from_file(path).map(|text| export::text_to_tiptap_json(&text))
+            } else {
+                Err(error)
+            }
+        }
+    };
+
+    if let Some(temp) = temp_docx {
+        let _ = std::fs::remove_file(temp);
+    }
+    result
 }
 
 fn import_title_from_path(path: &Path, fallback: &str) -> String {
@@ -1087,6 +1123,7 @@ fn detect_import_format(path: &Path) -> Result<ImportFormat, String> {
         "numbers" => Ok(ImportFormat::Numbers),
         "key" => Ok(ImportFormat::Keynote),
         "docx" => Ok(ImportFormat::Docx),
+        "doc" => Ok(ImportFormat::Doc),
         "xlsx" | "xlsm" => Ok(ImportFormat::Xlsx),
         "csv" | "tsv" => Ok(ImportFormat::Csv),
         "odt" => Ok(ImportFormat::Odt),
@@ -1099,7 +1136,7 @@ fn detect_import_format(path: &Path) -> Result<ImportFormat, String> {
         // Structured Scribe JSON when shape matches; otherwise code block.
         "json" => Ok(ImportFormat::Json),
         "md" | "markdown" => Ok(ImportFormat::Markdown),
-        "txt" | "doc" => Ok(ImportFormat::Text),
+        "txt" => Ok(ImportFormat::Text),
         "pdf" => Ok(ImportFormat::Pdf),
         ext if scribe_core::is_xml_document_extension(ext) => Ok(ImportFormat::Xml),
         ext if scribe_core::is_markup_extension(ext) => Ok(ImportFormat::Markup),
@@ -1149,6 +1186,10 @@ mod tests {
         assert_eq!(
             detect_import_format(Path::new("/tmp/notes.docx")).unwrap(),
             ImportFormat::Docx
+        );
+        assert_eq!(
+            detect_import_format(Path::new("/tmp/legacy.doc")).unwrap(),
+            ImportFormat::Doc
         );
         assert_eq!(
             detect_import_format(Path::new("/tmp/budget.xlsx")).unwrap(),

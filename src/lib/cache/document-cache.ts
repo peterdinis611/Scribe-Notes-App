@@ -42,6 +42,18 @@ export function hashContent(content: string): string {
   return (hash >>> 0).toString(36)
 }
 
+function parseDocumentContent(contentJson: string): JSONContent {
+  try {
+    const parsed = JSON.parse(contentJson) as JSONContent
+    if (parsed && typeof parsed === 'object' && parsed.type === 'doc') {
+      return parsed
+    }
+  } catch {
+    // Broken TipTap JSON must not crash opening a note.
+  }
+  return { type: 'doc', content: [{ type: 'paragraph' }] }
+}
+
 function ensureHash(entry: CacheEntry): string {
   if (entry.contentHash === null) {
     entry.contentHash = hashContent(entry.document.contentJson)
@@ -78,7 +90,7 @@ function buildEntry(document: Document, existing: CacheEntry | undefined): Cache
     document,
     contentHash: null,
     contentLength,
-    parsedContent: JSON.parse(document.contentJson) as JSONContent,
+    parsedContent: parseDocumentContent(document.contentJson),
     cachedAt: now,
     hits: existing?.hits ?? 0,
   }

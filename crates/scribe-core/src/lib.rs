@@ -13,6 +13,7 @@ pub mod html_paste;
 pub mod journal;
 pub mod manuscripts;
 pub mod nlp;
+pub mod docx_import;
 pub mod office_import;
 pub mod markup_import;
 pub mod pdf_import;
@@ -67,9 +68,12 @@ pub use syntax_highlight::{
 };
 pub use html_paste::{looks_like_dirty_html, normalize_clipboard_html, HtmlPasteResult};
 pub use journal::{JournalNote, JournalSlot, JournalSummary, JournalSummaryInput};
+pub use docx_import::{
+    docx_bytes_to_tiptap, import_docx, looks_like_ole, materialize_docx_images, DocxImport,
+};
 pub use office_import::{
-    csv_bytes_to_tiptap, csv_text_to_tiptap, docx_bytes_to_tiptap, extract_tables_from_tiptap,
-    matrix_to_csv, tiptap_to_csv, xlsx_bytes_to_tiptap,
+    csv_bytes_to_tiptap, csv_text_to_tiptap, extract_tables_from_tiptap, matrix_to_csv,
+    tiptap_to_csv, xlsx_bytes_to_tiptap,
 };
 pub use markup_import::{
     adoc_text_to_tiptap, eml_text_to_tiptap, fountain_text_to_tiptap, ics_text_to_tiptap,

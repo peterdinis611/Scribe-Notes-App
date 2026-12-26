@@ -774,6 +774,7 @@ pub fn run() {
                     if lower.ends_with(".scribe")
                         || lower.ends_with(".scribe.json")
                         || lower.ends_with(".docx")
+                        || lower.ends_with(".doc")
                         || lower.ends_with(".xlsx")
                         || lower.ends_with(".xlsm")
                         || lower.ends_with(".csv")

@@ -236,12 +236,14 @@ export const importFile = async (path: string) => {
     { isNumbersPath, importNumbersDocumentFromPath },
     { isKeynotePath, importKeynoteDocumentFromPath },
     { isLegacyExcelPath },
+    { isWordDocxPath, isLegacyWordDocPath, importWordDocumentFromPath },
     { readAntivirusPolicy },
   ] = await Promise.all([
     import('@/lib/import/pages'),
     import('@/lib/import/numbers'),
     import('@/lib/import/keynote'),
     import('@/lib/import/excel-xlsx'),
+    import('@/lib/import/word-docx'),
     import('@/lib/antivirus/prefs'),
   ])
 
@@ -264,6 +266,12 @@ export const importFile = async (path: string) => {
 
   if (isKeynotePath(path)) {
     return importKeynoteDocumentFromPath(path)
+  }
+
+  if (isWordDocxPath(path) || isLegacyWordDocPath(path)) {
+    const { assertImportAllowedByAntivirus } = await import('@/lib/antivirus/scan-import')
+    await assertImportAllowedByAntivirus(path)
+    return importWordDocumentFromPath(path)
   }
 
   return cacheDocument(

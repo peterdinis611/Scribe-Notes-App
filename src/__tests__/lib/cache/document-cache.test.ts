@@ -101,6 +101,11 @@ describe('document cache', () => {
     expect(getCachedContentHash(doc)).toBe(hash)
   })
 
+  it('does not throw when contentJson is invalid', () => {
+    const parsed = getCachedParsedContent(makeDocument({ contentJson: '{not-json' }))
+    expect(parsed).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] })
+  })
+
   it('reuses parse when contentJson string is shared', () => {
     const doc = makeDocument()
     const parsed = getCachedParsedContent(doc)

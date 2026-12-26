@@ -22,6 +22,17 @@ pub fn textutil_convert(input: &Path, format: &str, output: &Path) -> Result<(),
     Ok(())
 }
 
+/// Convert a legacy `.doc` (or other textutil-readable Word file) to a temp `.docx`.
+pub fn convert_word_to_docx(input: &Path) -> Result<PathBuf, String> {
+    let temp_docx =
+        std::env::temp_dir().join(format!("scribe-word-import-{}.docx", uuid::Uuid::new_v4()));
+    textutil_convert(input, "docx", &temp_docx)?;
+    if !temp_docx.is_file() {
+        return Err("Word súbor sa nepodarilo previesť do .docx.".to_string());
+    }
+    Ok(temp_docx)
+}
+
 pub fn textutil_to_stdout(input: &Path, format: &str) -> Result<String, String> {
     let output = Command::new("/usr/bin/textutil")
         .arg("-convert")
