@@ -167,6 +167,52 @@ pub enum Command {
         #[command(subcommand)]
         action: TagAction,
     },
+    /// Find notes whose title matches a string (case-insensitive).
+    Find {
+        query: String,
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
+    },
+    /// List notes that have an exact tag.
+    Tagged {
+        tag: String,
+        #[arg(long, default_value_t = 50)]
+        limit: i64,
+    },
+    /// Duplicate a note (and its assets).
+    Duplicate {
+        id: String,
+        #[arg(long)]
+        title: Option<String>,
+    },
+    /// List revision snapshots for a note.
+    Revisions {
+        id: String,
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
+    },
+    /// Print one revision snapshot as plain text.
+    Revision {
+        id: String,
+        /// Include TipTap JSON.
+        #[arg(long)]
+        raw: bool,
+    },
+    /// Restore a note to a revision snapshot.
+    RestoreRevision { id: String },
+    /// List comment threads on a note, or search comments across the library.
+    Comments {
+        /// Document id. Omit when `--search` is set.
+        id: Option<String>,
+        #[arg(long)]
+        search: Option<String>,
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
+    },
+    /// List saved smart folders (query rules).
+    SmartFolders,
+    /// List manuscripts (compiled chapter sets).
+    Manuscripts,
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -201,6 +247,18 @@ pub enum FolderAction {
         #[arg(long)]
         parent: Option<String>,
     },
+    /// Rename a folder.
+    Rename {
+        id: String,
+        #[arg(long)]
+        name: String,
+    },
+    /// Pin a folder (`--off` to unpin).
+    Pin {
+        id: String,
+        #[arg(long)]
+        off: bool,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -224,6 +282,8 @@ impl Command {
                 | Command::Pin { .. }
                 | Command::Move { .. }
                 | Command::Tag { .. }
+                | Command::Duplicate { .. }
+                | Command::RestoreRevision { .. }
                 | Command::Trash {
                     action: Some(
                         TrashAction::Put { .. } | TrashAction::Purge { .. } | TrashAction::Empty
@@ -231,7 +291,11 @@ impl Command {
                     ..
                 }
                 | Command::Folders {
-                    action: Some(FolderAction::New { .. })
+                    action: Some(
+                        FolderAction::New { .. }
+                            | FolderAction::Rename { .. }
+                            | FolderAction::Pin { .. }
+                    )
                 }
         )
     }
@@ -505,6 +569,25 @@ fn dispatch(store: &ScribeStore, db_path: String, request: &Request) -> Result<S
             }
             Ok(format!("created {}\t{}\n", folder.id, folder.name))
         }
+        Command::Folders {
+            action: Some(FolderAction::Rename { id, name }),
+        } => {
+            let folder = store.rename_folder(id, name)?;
+            if request.json {
+                return to_json(&folder);
+            }
+            Ok(format!("renamed {}\t{}\n", folder.id, folder.name))
+        }
+        Command::Folders {
+            action: Some(FolderAction::Pin { id, off }),
+        } => {
+            let folder = store.set_folder_pinned(id, !*off)?;
+            if request.json {
+                return to_json(&folder);
+            }
+            let verb = if *off { "unpinned" } else { "pinned" };
+            Ok(format!("{verb} {}\t{}\n", folder.id, folder.name))
+        }
         Command::Tags => {
             let tags = store.list_tags()?;
             if request.json {
@@ -598,6 +681,126 @@ fn dispatch(store: &ScribeStore, db_path: String, request: &Request) -> Result<S
             } else {
                 Ok(format!("tags {}\t{}\n", result.id, result.tags.join(", ")))
             }
+        }
+        Command::Find { query, limit } => {
+            render_summaries(
+                &store.find_documents_by_title(query, *limit)?,
+                request.json,
+                "no matches",
+            )
+        }
+        Command::Tagged { tag, limit } => {
+            render_summaries(
+                &store.search_by_tag(tag, *limit)?,
+                request.json,
+                "no notes with that tag",
+            )
+        }
+        Command::Duplicate { id, title } => {
+            let copy = store.duplicate_document(id, title.as_deref())?;
+            if request.json {
+                return to_json(&copy);
+            }
+            Ok(format!("duplicated {}\t{}\n", copy.id, copy.title))
+        }
+        Command::Revisions { id, limit } => {
+            let revisions = store.list_document_revisions(id, *limit)?;
+            if request.json {
+                return to_json(&revisions);
+            }
+            if revisions.is_empty() {
+                return Ok("no revisions\n".to_string());
+            }
+            Ok(lines(revisions.iter().map(|rev| {
+                let label = rev.label.as_deref().unwrap_or("-");
+                format!("{}\t{}\t{}", rev.id, rev.title, label)
+            })))
+        }
+        Command::Revision { id, raw } => {
+            let rev = store
+                .get_document_revision(id)?
+                .ok_or_else(|| format!("revision not found: {id}"))?;
+            if request.json {
+                return to_json(&rev);
+            }
+            let mut text = format!("{}\n{}\n\n{}\n", rev.title, rev.id, rev.plain_text.trim_end());
+            if *raw {
+                text.push_str("\n---\n");
+                text.push_str(&rev.content_json);
+                text.push('\n');
+            }
+            Ok(text)
+        }
+        Command::RestoreRevision { id } => {
+            let note = store.restore_document_revision(id)?;
+            if request.json {
+                return to_json(&note);
+            }
+            Ok(format!("restored {}\t{}\n", note.id, note.title))
+        }
+        Command::Comments { id, search, limit } => {
+            if let Some(query) = search.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
+                let hits = store.search_comments(query, *limit)?;
+                if request.json {
+                    return to_json(&hits);
+                }
+                if hits.is_empty() {
+                    return Ok("no comments\n".to_string());
+                }
+                return Ok(lines(hits.iter().map(|hit| {
+                    format!(
+                        "{}\t{}\n  {}",
+                        hit.document_id,
+                        hit.document_title,
+                        hit.body.trim()
+                    )
+                })));
+            }
+            let document_id = id
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| "comments needs a document id or --search QUERY".to_string())?;
+            let threads = store.list_comment_threads(document_id)?;
+            if request.json {
+                return to_json(&threads);
+            }
+            if threads.is_empty() {
+                return Ok("no comments\n".to_string());
+            }
+            Ok(lines(threads.iter().map(|thread| {
+                let state = if thread.resolved { "resolved" } else { "open" };
+                format!("{}\t{state}\t{}", thread.id, thread.quote.trim())
+            })))
+        }
+        Command::SmartFolders => {
+            let folders = store.list_smart_folders()?;
+            if request.json {
+                return to_json(&folders);
+            }
+            if folders.is_empty() {
+                return Ok("no smart folders\n".to_string());
+            }
+            Ok(lines(folders.iter().map(|folder| {
+                format!("{}\t{}\t{}", folder.id, folder.name, folder.query_rule)
+            })))
+        }
+        Command::Manuscripts => {
+            let manuscripts = store.list_manuscripts()?;
+            if request.json {
+                return to_json(&manuscripts);
+            }
+            if manuscripts.is_empty() {
+                return Ok("no manuscripts\n".to_string());
+            }
+            Ok(lines(manuscripts.iter().map(|item| {
+                format!(
+                    "{}\t{}\t{} chapters",
+                    item.id,
+                    item.title,
+                    item.chapter_ids.len()
+                )
+            })))
         }
     }
 }
@@ -1170,5 +1373,66 @@ mod tests {
 
         let libraries = execute(&request(db, Command::Libraries)).expect("libraries");
         assert!(libraries.contains('*'), "{libraries}");
+    }
+
+    #[test]
+    fn duplicate_find_and_tagged_round_trip() {
+        let db = temp_db();
+        let created = execute(&request(
+            db.clone(),
+            Command::New {
+                title: "Alpha".into(),
+                body: Some("hello".into()),
+                folder: None,
+            },
+        ))
+        .expect("create");
+        let id = created
+            .trim()
+            .strip_prefix("created ")
+            .and_then(|rest| rest.split('\t').next())
+            .expect("id")
+            .to_string();
+
+        execute(&request(
+            db.clone(),
+            Command::Tag {
+                id: id.clone(),
+                action: TagAction::Add {
+                    tag: "draft".into(),
+                },
+            },
+        ))
+        .expect("tag");
+
+        let found = execute(&request(
+            db.clone(),
+            Command::Find {
+                query: "alph".into(),
+                limit: 10,
+            },
+        ))
+        .expect("find");
+        assert!(found.contains("Alpha"), "{found}");
+
+        let tagged = execute(&request(
+            db.clone(),
+            Command::Tagged {
+                tag: "draft".into(),
+                limit: 10,
+            },
+        ))
+        .expect("tagged");
+        assert!(tagged.contains("Alpha"), "{tagged}");
+
+        let duplicated = execute(&request(
+            db,
+            Command::Duplicate {
+                id,
+                title: Some("Alpha copy".into()),
+            },
+        ))
+        .expect("duplicate");
+        assert!(duplicated.contains("Alpha copy"), "{duplicated}");
     }
 }
