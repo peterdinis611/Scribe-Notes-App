@@ -281,7 +281,9 @@ pub fn storage_fs_server_refresh_token(
 
 #[cfg(test)]
 mod tests {
-    use super::http::{bearer_token_from_headers, path_escapes_files_root, token_authorized};
+    use super::http::{
+        bearer_token_from_headers, graphql_operation_count, path_escapes_files_root, token_authorized,
+    };
 
     #[test]
     fn bearer_parses_authorization_header() {
@@ -313,6 +315,16 @@ mod tests {
         let headers = "Authorization: Bearer tok123\r\n";
         assert!(token_authorized(headers, "/v1/fs/list?path=", "tok123"));
         assert!(token_authorized(headers, "/v1/fs/write", "tok123"));
+    }
+
+    #[test]
+    fn graphql_aliases_are_rejected_and_fields_are_counted() {
+        let aliased = br#"{"query":"{ a: storageFsHealth }"}"#;
+        assert!(graphql_operation_count(aliased).is_err());
+        let multi = br#"{"query":"{ storageFsHealth storageFsList { path } }"}"#;
+        assert_eq!(graphql_operation_count(multi).unwrap(), 2);
+        let one = br#"{"query":"query { storageFsList(path: \"inbox\") { path count } }"}"#;
+        assert_eq!(graphql_operation_count(one).unwrap(), 1);
     }
 
     #[test]

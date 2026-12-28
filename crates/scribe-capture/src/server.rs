@@ -19,15 +19,10 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)
                     let header_bytes = &buf[..idx];
                     let headers = String::from_utf8_lossy(header_bytes).to_string();
                     let first_line = headers.lines().next()?.to_string();
-                    let content_length = headers
-                        .lines()
-                        .find_map(|line| {
-                            let lower = line.to_ascii_lowercase();
-                            lower
-                                .strip_prefix("content-length:")
-                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
+                    let content_length = match http_content_length(&headers, 1_048_576) {
+                        Ok(len) => len,
+                        Err(_) => return None,
+                    };
                     let mut body = buf[idx..].to_vec();
                     while body.len() < content_length {
                         match stream.read(&mut chunk) {
@@ -53,6 +48,42 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)
 
 fn find_header_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4)
+}
+
+fn http_content_length(headers: &str, max_body: usize) -> Result<usize, &'static str> {
+    let mut found: Option<usize> = None;
+    for line in headers.lines() {
+        let lower = line.to_ascii_lowercase();
+        if lower.starts_with("transfer-encoding:") {
+            return Err("transfer-encoding is not allowed");
+        }
+        if let Some(rest) = lower.strip_prefix("content-length:") {
+            let value = rest
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| "invalid content-length")?;
+            if found.is_some() {
+                return Err("duplicate content-length");
+            }
+            found = Some(value);
+        }
+    }
+    let len = found.unwrap_or(0);
+    if len > max_body {
+        return Err("body too large");
+    }
+    Ok(len)
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let max = a.len().max(b.len());
+    for i in 0..max {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        diff |= (x ^ y) as usize;
+    }
+    diff == 0
 }
 
 fn urlencoding_decode(value: &str) -> String {
@@ -86,7 +117,7 @@ fn urlencoding_decode(value: &str) -> String {
 
 fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: content-type, authorization\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(header.as_bytes());
@@ -98,14 +129,14 @@ fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body
 pub fn presented_capture_token(headers: &str) -> Option<String> {
     for line in headers.lines() {
         let lower = line.to_ascii_lowercase();
-        if let Some(rest) = lower.strip_prefix("authorization:") {
-            let rest = rest.trim();
-            if let Some(token) = rest.strip_prefix("bearer ") {
-                return Some(token.trim().to_string());
+        if lower.starts_with("authorization:") {
+            let original = line.split_once(':').map(|(_, v)| v.trim()).unwrap_or("");
+            if original.len() >= 7 && original[..7].eq_ignore_ascii_case("bearer ") {
+                return Some(original[7..].trim().to_string());
             }
         }
-        if let Some(rest) = lower.strip_prefix("x-scribe-capture-token:") {
-            return Some(rest.trim().to_string());
+        if lower.starts_with("x-scribe-capture-token:") {
+            return Some(line.split_once(':').map(|(_, v)| v.trim().to_string()).unwrap_or_default());
         }
     }
     None
@@ -138,7 +169,7 @@ fn consume_form_nonce(store: &Mutex<Option<String>>, presented: &str) -> bool {
         return false;
     };
     match guard.take() {
-        Some(expected) if !presented.is_empty() && expected == presented => true,
+        Some(expected) if !presented.is_empty() && constant_time_eq(expected.as_bytes(), presented.as_bytes()) => true,
         Some(expected) => {
             *guard = Some(expected);
             false

@@ -65,6 +65,7 @@ fn decode_text(bytes: &[u8]) -> Result<String, String> {
 }
 
 fn walk_xml(text: &str) -> Result<Vec<Value>, String> {
+    crate::xml_safety::reject_xml_dtd(text)?;
     let mut reader = Reader::from_str(text);
     reader.config_mut().trim_text(true);
 

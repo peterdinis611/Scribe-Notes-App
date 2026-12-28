@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
@@ -2482,7 +2483,7 @@ impl ScribeStore {
     }
 
     pub fn create_library(&self, name: &str, root_path: Option<&str>) -> Result<LibraryRecord, String> {
-        let name = name.trim();
+        let name: String = name.trim().nfc().collect();
         if name.is_empty() {
             return Err("name is required".to_string());
         }
@@ -2503,6 +2504,19 @@ impl ScribeStore {
             .to_string();
 
         self.run_writable(|db| {
+            let existing: Vec<String> = db
+                .prepare("SELECT name FROM libraries")
+                .and_then(|mut stmt| {
+                    stmt.query_map([], |row| row.get::<_, String>(0))?
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .unwrap_or_default();
+            if existing
+                .iter()
+                .any(|item| item.nfc().collect::<String>() == name)
+            {
+                return Err("library name already exists".into());
+            }
             let now = chrono::Utc::now().timestamp();
             let max_order: i32 = db
                 .query_row(
@@ -2520,7 +2534,7 @@ impl ScribeStore {
             .map_err(|e| e.to_string())?;
             Ok(LibraryRecord {
                 id,
-                name: name.to_string(),
+                name: name.clone(),
                 root_path: root,
                 created_at: now,
                 last_opened_at: now,

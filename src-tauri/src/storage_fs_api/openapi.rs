@@ -565,7 +565,9 @@ pub fn swagger_demo_html(port: u16) -> String {
           }}
           const q = qs.toString();
           if (q) url += (url.includes('?') ? '&' : '?') + q;
+          const token = new URLSearchParams(location.search).get('access_token');
           const init = {{ method: method.toUpperCase(), headers: {{}} }};
+          if (token) init.headers.authorization = 'Bearer ' + token;
           if (hasBody) {{
             init.headers['content-type'] = 'application/json';
             init.body = document.getElementById('body').value;
@@ -585,7 +587,8 @@ pub fn swagger_demo_html(port: u16) -> String {
 
     (async () => {{
       try {{
-        const res = await fetch('/openapi.json');
+        const token = new URLSearchParams(location.search).get('access_token');
+        const res = await fetch('/openapi.json', token ? {{ headers: {{ authorization: 'Bearer ' + token }} }} : undefined);
         spec = await res.json();
         renderNav();
         const first = Object.entries(spec.paths || {{}})[0];

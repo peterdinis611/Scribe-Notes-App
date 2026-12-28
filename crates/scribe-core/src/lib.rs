@@ -18,6 +18,7 @@ pub mod office_import;
 pub mod markup_import;
 pub mod pdf_import;
 pub mod xml_import;
+pub mod xml_safety;
 pub mod rich_import;
 pub mod source_code;
 pub mod path;

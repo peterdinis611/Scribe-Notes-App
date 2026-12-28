@@ -375,7 +375,7 @@ fn sheet_rows_to_table(rows: &[Vec<String>]) -> Option<Value> {
 }
 
 fn parse_shared_strings(xml: &str) -> Result<Vec<String>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut strings = Vec::new();
     let mut current = String::new();
     let mut in_item = false;
@@ -413,7 +413,7 @@ fn parse_shared_strings(xml: &str) -> Result<Vec<String>, String> {
 
 /// Sheet name plus the relationship id pointing at the worksheet part.
 fn parse_workbook_sheets(xml: &str) -> Result<Vec<(String, Option<String>)>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut sheets = Vec::new();
 
     loop {
@@ -435,7 +435,7 @@ fn parse_workbook_sheets(xml: &str) -> Result<Vec<(String, Option<String>)>, Str
 }
 
 fn parse_relationships(xml: &str) -> Result<HashMap<String, String>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut map = HashMap::new();
 
     loop {
@@ -469,7 +469,7 @@ fn sheet_entry_path(target: &str) -> String {
 }
 
 fn parse_sheet_rows(xml: &str, shared: &[String]) -> Result<Vec<Vec<String>>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut row: Vec<String> = Vec::new();
     let mut in_row = false;
@@ -588,10 +588,11 @@ fn read_entry<R: Read + Seek>(
     Ok(Some(crate::enhance::decode_bytes(&buffer)))
 }
 
-fn new_reader(xml: &str) -> Reader<&[u8]> {
+fn new_reader(xml: &str) -> Result<Reader<&[u8]>, String> {
+    crate::xml_safety::reject_xml_dtd(xml)?;
     let mut reader = Reader::from_str(xml);
     reader.config_mut().check_end_names = false;
-    reader
+    Ok(reader)
 }
 
 fn read_event<'a>(reader: &mut Reader<&'a [u8]>, part: &str) -> Result<Event<'a>, String> {

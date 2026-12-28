@@ -98,15 +98,41 @@ impl TokenSession {
     }
 }
 
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (x, y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
+pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let max = a.len().max(b.len());
+    for i in 0..max {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        diff |= (x ^ y) as usize;
     }
     diff == 0
+}
+
+/// Reject ambiguous HTTP/1 framing that proxies and this server could parse differently.
+pub fn http_content_length(headers: &str, max_body: usize) -> Result<usize, &'static str> {
+    let mut found: Option<usize> = None;
+    for line in headers.lines() {
+        let lower = line.to_ascii_lowercase();
+        if lower.starts_with("transfer-encoding:") {
+            return Err("transfer-encoding is not allowed");
+        }
+        if let Some(rest) = lower.strip_prefix("content-length:") {
+            let value = rest
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| "invalid content-length")?;
+            if found.is_some() {
+                return Err("duplicate content-length");
+            }
+            found = Some(value);
+        }
+    }
+    let len = found.unwrap_or(0);
+    if len > max_body {
+        return Err("body too large");
+    }
+    Ok(len)
 }
 
 #[derive(Debug, Default)]
@@ -216,5 +242,23 @@ mod tests {
         assert!(!s.contains("abcdefghijklmnop"));
         assert!(!s.contains("/Users/alice"));
         assert!(s.contains("***"));
+    }
+
+    #[test]
+    fn rejects_transfer_encoding_and_duplicate_length() {
+        assert!(http_content_length("Transfer-Encoding: chunked\r\n", 100).is_err());
+        assert!(http_content_length(
+            "Content-Length: 4\r\nContent-Length: 9\r\n",
+            100
+        )
+        .is_err());
+        assert_eq!(http_content_length("Content-Length: 4\r\n", 100).unwrap(), 4);
+    }
+
+    #[test]
+    fn constant_time_eq_matches_equal_secrets() {
+        assert!(constant_time_eq(b"secret", b"secret"));
+        assert!(!constant_time_eq(b"secret", b"secreT"));
+        assert!(!constant_time_eq(b"short", b"longer"));
     }
 }

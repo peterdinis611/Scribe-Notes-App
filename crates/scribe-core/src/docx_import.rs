@@ -237,7 +237,7 @@ struct TableCell {
 // ---------------------------------------------------------------- XML parse
 
 fn parse_document_xml(xml: &str, parts: &PackageParts) -> Result<Vec<Block>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut parser = Parser::new(parts);
     loop {
         match read_event(&mut reader, "word/document.xml")? {
@@ -1116,7 +1116,9 @@ fn plain_from_content(content: &[Value]) -> String {
 // ---------------------------------------------------------------- styles / numbering / rels
 
 fn parse_styles(xml: &str) -> HashMap<String, StyleInfo> {
-    let mut reader = new_reader(xml);
+    let Ok(mut reader) = new_reader(xml) else {
+        return HashMap::new();
+    };
     let mut styles = HashMap::new();
     let mut current_id: Option<String> = None;
     let mut current = StyleInfo::default();
@@ -1154,7 +1156,9 @@ fn parse_styles(xml: &str) -> HashMap<String, StyleInfo> {
 }
 
 fn parse_numbering(xml: &str) -> HashMap<String, HashMap<i64, ListKind>> {
-    let mut reader = new_reader(xml);
+    let Ok(mut reader) = new_reader(xml) else {
+        return HashMap::new();
+    };
     let mut abstracts: HashMap<String, HashMap<i64, ListKind>> = HashMap::new();
     let mut nums: HashMap<String, String> = HashMap::new();
     let mut current_abstract: Option<String> = None;
@@ -1212,7 +1216,9 @@ fn parse_numbering(xml: &str) -> HashMap<String, HashMap<i64, ListKind>> {
 }
 
 fn parse_rels(xml: &str) -> HashMap<String, RelTarget> {
-    let mut reader = new_reader(xml);
+    let Ok(mut reader) = new_reader(xml) else {
+        return HashMap::new();
+    };
     let mut rels = HashMap::new();
     loop {
         match reader.read_event() {
@@ -1284,7 +1290,9 @@ fn normalize_media_target(target: &str) -> String {
 
 fn fallback_text_blocks(xml: &str) -> Vec<Block> {
     let mut blocks = Vec::new();
-    let mut reader = new_reader(xml);
+    let Ok(mut reader) = new_reader(xml) else {
+        return blocks;
+    };
     let mut in_text = false;
     let mut current = String::new();
     loop {
@@ -1375,10 +1383,11 @@ fn doc_json(nodes: Vec<Value>) -> String {
         .unwrap_or_else(|_| EMPTY_DOC_JSON.to_string())
 }
 
-fn new_reader(xml: &str) -> Reader<&[u8]> {
+fn new_reader(xml: &str) -> Result<Reader<&[u8]>, String> {
+    crate::xml_safety::reject_xml_dtd(xml)?;
     let mut reader = Reader::from_str(xml);
     reader.config_mut().check_end_names = false;
-    reader
+    Ok(reader)
 }
 
 fn read_event<'a>(reader: &mut Reader<&'a [u8]>, part: &str) -> Result<Event<'a>, String> {

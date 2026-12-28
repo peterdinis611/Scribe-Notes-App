@@ -56,16 +56,20 @@ pub fn validate_hello_token(
 
 pub fn origin_allowed(settings: &WebsocketSettings, origin: Option<&str>) -> bool {
     let Some(origin) = origin.map(str::trim).filter(|value| !value.is_empty()) else {
-        // Native / non-browser clients often omit Origin.
+        // Native / non-browser clients often omit Origin. Token auth still applies.
         return true;
     };
-    if settings.allowed_origins.is_empty() {
-        return true;
+    if origin.eq_ignore_ascii_case("null") {
+        return false;
     }
-    settings
-        .allowed_origins
+    let allowed = if settings.allowed_origins.is_empty() {
+        crate::settings::default_websocket_settings().allowed_origins
+    } else {
+        settings.allowed_origins.clone()
+    };
+    allowed
         .iter()
-        .any(|allowed| allowed.eq_ignore_ascii_case(origin))
+        .any(|item| item.eq_ignore_ascii_case(origin))
 }
 
 #[cfg(test)]
@@ -107,5 +111,6 @@ mod tests {
         assert!(origin_allowed(&settings, None));
         assert!(origin_allowed(&settings, Some("tauri://localhost")));
         assert!(!origin_allowed(&settings, Some("https://evil.example")));
+        assert!(!origin_allowed(&settings, Some("null")));
     }
 }

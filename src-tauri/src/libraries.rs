@@ -1,6 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
 use crate::storage::{ensure_documents_dir, set_documents_dir};
@@ -59,9 +60,19 @@ pub fn list_libraries(conn: &Connection) -> Result<Vec<Library>, String> {
 }
 
 pub fn create_library(conn: &Connection, name: &str, root_path: &Path) -> Result<Library, String> {
-    let name = name.trim();
+    let name: String = name.trim().nfc().collect();
     if name.is_empty() {
         return Err("Názov knižnice nemôže byť prázdny".into());
+    }
+    let existing: Vec<String> = conn
+        .prepare("SELECT name FROM libraries")
+        .and_then(|mut stmt| {
+            stmt.query_map([], |row| row.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .unwrap_or_default();
+    if existing.iter().any(|item| item.nfc().collect::<String>() == name) {
+        return Err("Knižnica s týmto názvom už existuje".into());
     }
     ensure_documents_dir(root_path)?;
     let canonical = root_path
@@ -81,7 +92,7 @@ pub fn create_library(conn: &Connection, name: &str, root_path: &Path) -> Result
     .map_err(|e| e.to_string())?;
     Ok(Library {
         id,
-        name: name.to_string(),
+        name,
         root_path: root,
         created_at: now,
         last_opened_at: now,
@@ -252,6 +263,16 @@ mod tests {
         let conn = in_memory_conn();
         let err = create_library(&conn, "   ", Path::new("/tmp")).unwrap_err();
         assert!(err.contains("prázdny"));
+    }
+
+    #[test]
+    fn create_library_treats_unicode_equivalents_as_the_same_name() {
+        let conn = in_memory_conn();
+        let dir = std::env::temp_dir().join(format!("scribe-test-lib-nfc-{}", Uuid::new_v4()));
+        create_library(&conn, "Cafe\u{0301}", &dir).unwrap();
+        let err = create_library(&conn, "Café", &dir).unwrap_err();
+        assert!(err.contains("existuje"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

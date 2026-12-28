@@ -215,6 +215,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-persisted-scope",
  "tauri-plugin-positioner",
+ "unicode-normalization",
  "uuid",
  "zip",
 ]
