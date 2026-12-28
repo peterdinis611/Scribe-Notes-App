@@ -282,7 +282,8 @@ pub fn storage_fs_server_refresh_token(
 #[cfg(test)]
 mod tests {
     use super::http::{
-        bearer_token_from_headers, graphql_operation_count, path_escapes_files_root, token_authorized,
+        bearer_token_from_headers, graphql_operation_count, path_escapes_files_root,
+        token_authorized, token_authorized_method,
     };
 
     #[test]
@@ -308,6 +309,12 @@ mod tests {
         // Data APIs must not accept query tokens.
         assert!(!token_authorized("", "/v1/fs/list?access_token=tok123", expected));
         assert!(!token_authorized("", "/v1/fs/read-text?access_token=tok123&path=a", expected));
+        assert!(!token_authorized_method(
+            "",
+            "POST",
+            "/graphql?access_token=tok123",
+            expected
+        ));
     }
 
     #[test]

@@ -100,7 +100,7 @@ fn path_only(full: &str) -> &str {
 
 fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(header.as_bytes());
@@ -121,12 +121,15 @@ pub(crate) fn bearer_token_from_headers(headers: &str) -> Option<String> {
     None
 }
 
-/// Presented Files API token: Bearer header, or `access_token` query on docs/GraphQL shells only.
-pub(crate) fn presented_access_token(headers: &str, full_path: &str) -> Option<String> {
+/// Presented Files API token: Bearer header, or `access_token` query on GET docs/GraphQL shells only.
+pub(crate) fn presented_access_token(headers: &str, method: &str, full_path: &str) -> Option<String> {
     if let Some(token) = bearer_token_from_headers(headers) {
         return Some(token);
     }
     // Browser-opened docs / OpenAPI may pass the token once via query (not for data APIs).
+    if method != "GET" {
+        return None;
+    }
     let path = path_only(full_path);
     if matches!(path, "/docs" | "/swagger" | "/swagger-ui" | "/openapi.json" | "/graphql") {
         return query_param(full_path, "access_token");
@@ -137,7 +140,17 @@ pub(crate) fn presented_access_token(headers: &str, full_path: &str) -> Option<S
 /// Equality check for unit tests; production validates via the token session.
 #[cfg(test)]
 pub(crate) fn token_authorized(headers: &str, full_path: &str, expected: &str) -> bool {
-    presented_access_token(headers, full_path).as_deref() == Some(expected)
+    token_authorized_method(headers, "GET", full_path, expected)
+}
+
+#[cfg(test)]
+pub(crate) fn token_authorized_method(
+    headers: &str,
+    method: &str,
+    full_path: &str,
+    expected: &str,
+) -> bool {
+    presented_access_token(headers, method, full_path).as_deref() == Some(expected)
 }
 
 /// Conservative path-escape detector for unit tests / HTTP preflight.
@@ -580,7 +593,7 @@ pub fn handle_connection(
         return;
     }
 
-    let auth_ok = presented_access_token(&headers, full_path)
+    let auth_ok = presented_access_token(&headers, method, full_path)
         .as_deref()
         .map(|t| session.is_valid(t))
         .unwrap_or(false);
