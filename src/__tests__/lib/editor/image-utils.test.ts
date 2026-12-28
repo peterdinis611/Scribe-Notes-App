@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isImagePath, isLikelyImageUrl } from '@/lib/editor/image-utils'
+import { isImagePath, isLikelyImageUrl, isSavedDocumentAsset } from '@/lib/editor/image-utils'
 
 describe('isLikelyImageUrl', () => {
   it('accepts common image extensions', () => {
@@ -31,5 +31,13 @@ describe('isImagePath', () => {
   it('rejects documents', () => {
     expect(isImagePath('/tmp/note.md')).toBe(false)
     expect(isImagePath('/tmp/folder')).toBe(false)
+  })
+})
+
+describe('isSavedDocumentAsset', () => {
+  it('recognizes photos already stored for the note', () => {
+    expect(isSavedDocumentAsset('/Users/me/Scribe/assets/doc-123/abc.png', 'doc-123')).toBe(true)
+    expect(isSavedDocumentAsset('C:\\Scribe\\assets\\doc-123\\abc.png', 'doc-123')).toBe(true)
+    expect(isSavedDocumentAsset('/tmp/foto.png', 'doc-123')).toBe(false)
   })
 })

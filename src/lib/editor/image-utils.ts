@@ -314,6 +314,11 @@ export async function insertDocumentMediaFromFiles(
 }
 
 /** Insert photos from native picker / window-drop paths into the current page. */
+export function isSavedDocumentAsset(path: string, documentId: string): boolean {
+  const normalized = path.replace(/\\/g, '/')
+  return normalized.includes(`/assets/${documentId}/`)
+}
+
 export async function insertDocumentImagesFromPaths(
   editor: Editor,
   documentId: string,
@@ -323,7 +328,11 @@ export async function insertDocumentImagesFromPaths(
   let insertPos = pos
   for (const path of paths) {
     if (!isImagePath(path)) continue
-    await insertImageFromPath(editor, documentId, path, insertPos)
+    if (isSavedDocumentAsset(path, documentId)) {
+      insertSavedImage(editor, path, path.split(/[/\\]/).pop() ?? 'photo', insertPos)
+    } else {
+      await insertImageFromPath(editor, documentId, path, insertPos)
+    }
     if (insertPos !== undefined) {
       insertPos += 1
     }
@@ -441,40 +450,42 @@ function pickViaHtmlInput(accept: string, multiple: boolean): Promise<File[]> {
   })
 }
 
-async function pickNativeImagePaths(options?: {
+/** `undefined` outside Tauri; `[]` when the native dialog is cancelled. */
+async function pickNativeImageFiles(options?: {
   multiple?: boolean
   media?: boolean
-}): Promise<string[] | null> {
-  if (!isTauriRuntime()) return null
+}): Promise<File[] | undefined> {
+  if (!isTauriRuntime()) return undefined
   await yieldForNativeDialog()
-  return pickDocumentImagePaths({
+  const paths = await pickDocumentImagePaths({
     multiple: options?.multiple ?? true,
     media: options?.media ?? false,
   })
+  return filesFromNativePaths(paths ?? [])
 }
 
 export async function pickImagePaths(options?: { multiple?: boolean }): Promise<string[]> {
-  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? true, media: false })
-  return native ?? []
+  const files = await pickNativeImageFiles({ multiple: options?.multiple ?? true, media: false })
+  return files?.map((file) => localPathOf(file)).filter((path): path is string => Boolean(path)) ?? []
 }
 
 export async function pickImageFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: false })
-  if (native) return filesFromNativePaths(native)
+  const native = await pickNativeImageFiles({ multiple: options?.multiple ?? false, media: false })
+  if (native !== undefined) return native
   return pickViaHtmlInput(IMAGE_ACCEPT, options?.multiple ?? true)
 }
 
 export async function pickLottieFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: true })
-  if (native) {
-    return filesFromNativePaths(native).filter((file) => isLottieFile(file) && !file.name.match(/\.(png|jpe?g|gif|webp|svg|bmp|heic|heif)$/i))
+  const native = await pickNativeImageFiles({ multiple: options?.multiple ?? false, media: true })
+  if (native !== undefined) {
+    return native.filter((file) => isLottieFile(file) && !file.name.match(/\.(png|jpe?g|gif|webp|svg|bmp|heic|heif)$/i))
   }
   return pickViaHtmlInput('.json,.lottie,application/json,application/zip', options?.multiple ?? false)
 }
 
 export async function pickModel3dFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: true })
-  if (native) return filesFromNativePaths(native).filter(isModel3dFile)
+  const native = await pickNativeImageFiles({ multiple: options?.multiple ?? false, media: true })
+  if (native !== undefined) return native.filter(isModel3dFile)
   return (await pickViaHtmlInput(
     '.glb,.gltf,.usdz,model/gltf-binary,model/gltf+json,model/vnd.usdz+zip',
     options?.multiple ?? false,
@@ -483,8 +494,8 @@ export async function pickModel3dFiles(options?: { multiple?: boolean }): Promis
 
 /** Images + Lottie + 3D models in one picker (Insert toolbar / drop). */
 export async function pickDocumentMediaFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? true, media: true })
-  if (native) return filesFromNativePaths(native).filter(isDocumentMediaFile)
+  const native = await pickNativeImageFiles({ multiple: options?.multiple ?? true, media: true })
+  if (native !== undefined) return native.filter(isDocumentMediaFile)
   return (
     await pickViaHtmlInput(
       'image/*,image/png,image/jpeg,image/gif,image/webp,image/apng,image/svg+xml,.svg,.gif,.webp,.apng,.bmp,.heic,.heif,.json,.lottie,.glb,.gltf,.usdz,application/json,model/gltf-binary,model/gltf+json',
