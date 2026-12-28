@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLikelyImageUrl } from '@/lib/editor/image-utils'
+import { isImagePath, isLikelyImageUrl } from '@/lib/editor/image-utils'
 
 describe('isLikelyImageUrl', () => {
   it('accepts common image extensions', () => {
@@ -18,5 +18,18 @@ describe('isLikelyImageUrl', () => {
     expect(isLikelyImageUrl('ftp://x.com/a.png')).toBe(false)
     expect(isLikelyImageUrl('https://example.com/page')).toBe(false)
     expect(isLikelyImageUrl('not a url')).toBe(false)
+  })
+})
+
+describe('isImagePath', () => {
+  it('accepts photos including HEIC and BMP', () => {
+    expect(isImagePath('/tmp/foto.HEIC')).toBe(true)
+    expect(isImagePath('/tmp/scan.bmp')).toBe(true)
+    expect(isImagePath('/tmp/pic.jpeg')).toBe(true)
+  })
+
+  it('rejects documents', () => {
+    expect(isImagePath('/tmp/note.md')).toBe(false)
+    expect(isImagePath('/tmp/folder')).toBe(false)
   })
 })

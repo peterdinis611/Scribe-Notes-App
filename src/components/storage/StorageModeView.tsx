@@ -19,11 +19,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   deleteLibraryAsset,
+  deleteLibraryAssetFolder,
   listLibraryAssets,
   listLibraryVideosNative,
   revealInFinder,
+  saveDocumentImageFromPath,
   type LibraryAsset,
 } from '@/lib/db/api'
+import { queuePendingImageInsert } from '@/lib/editor/pending-image-insert'
 import { queuePendingVideoInsert } from '@/lib/editor/pending-video-insert'
 import {
   filterLibraryAssets,
@@ -95,6 +98,22 @@ export function StorageModeView() {
     [assets, filter, query],
   )
 
+  const grouped = useMemo(() => {
+    const map = new Map<string, LibraryAsset[]>()
+    for (const asset of filtered) {
+      const key = asset.documentId || `orphan:${asset.path}`
+      const list = map.get(key) ?? []
+      list.push(asset)
+      map.set(key, list)
+    }
+    return [...map.entries()].map(([key, items]) => ({
+      key,
+      documentId: items[0]?.documentId ?? '',
+      title: items[0]?.documentTitle ?? null,
+      items,
+    }))
+  }, [filtered])
+
   const filters: { id: AssetFilter; label: string }[] = [
     { id: 'all', label: t('storageMode.filterAll') },
     {
@@ -139,6 +158,50 @@ export function StorageModeView() {
       await loadAssets()
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function deleteFolder(documentId: string, title: string | null, count: number) {
+    if (!documentId) return
+    const ok = await confirm(
+      t('storageMode.deleteFolderConfirm', {
+        name: title || t('storageMode.orphanDocument'),
+        count,
+      }),
+      { title: t('storageMode.deleteFolderTitle'), kind: 'warning' },
+    )
+    if (!ok) return
+    setBusy(true)
+    try {
+      const deleted = await deleteLibraryAssetFolder(documentId)
+      toast.success(t('storageMode.folderDeleted', { count: deleted }))
+      await loadAssets()
+    } catch (error) {
+      toast.error(t('storageMode.deleteFolderError'), String(error))
+      await loadAssets()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function insertImageIntoNote(asset: LibraryAsset) {
+    const targetId =
+      asset.documentId || documents.find((doc) => !doc.deletedAt)?.id || null
+    if (!targetId) {
+      toast.error(t('storageMode.insertImageNoDoc'))
+      return
+    }
+    try {
+      const saved =
+        asset.documentId === targetId
+          ? asset.path
+          : await saveDocumentImageFromPath(targetId, asset.path)
+      queuePendingImageInsert({ paths: [saved], documentId: targetId })
+      dispatch(setActiveDocumentId(targetId))
+      await navigate(ROUTES.document(targetId))
+      toast.success(t('storageMode.insertImageQueued'))
+    } catch (error) {
+      toast.error(t('image.uploadError'), String(error))
     }
   }
 
@@ -276,8 +339,36 @@ export function StorageModeView() {
               </p>
             </div>
           ) : (
-            <ul className="storage-mode-grid">
-              {filtered.map((asset) => (
+            <div className="storage-mode-groups">
+              {grouped.map((group) => (
+                <section key={group.key} className="storage-mode-group">
+                  <header className="storage-mode-group-head">
+                    <div className="min-w-0">
+                      <p className="storage-mode-group-title">
+                        {group.title || t('storageMode.orphanDocument')}
+                      </p>
+                      <p className="storage-mode-group-meta">
+                        {t('storageMode.folderCount', { count: group.items.length })}
+                      </p>
+                    </div>
+                    {group.documentId ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1 px-2 text-[11px]"
+                        disabled={busy}
+                        onClick={() =>
+                          void deleteFolder(group.documentId, group.title, group.items.length)
+                        }
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t('storageMode.deleteFolder')}
+                      </Button>
+                    ) : null}
+                  </header>
+                  <ul className="storage-mode-grid">
+              {group.items.map((asset) => (
                 <li key={asset.path} className="storage-mode-card">
                   <div className="storage-mode-thumb">
                     {isPreviewableKind(asset.kind) ? (
@@ -332,6 +423,17 @@ export function StorageModeView() {
                         <FolderOpen className="h-3 w-3" />
                         {t('storageMode.reveal')}
                       </Button>
+                      {asset.kind === 'image' || asset.kind === 'svg' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2 text-[11px]"
+                          onClick={() => void insertImageIntoNote(asset)}
+                        >
+                          {t('storageMode.insertImage')}
+                        </Button>
+                      ) : null}
                       {asset.kind === 'video' ? (
                         <Button
                           type="button"
@@ -412,7 +514,10 @@ export function StorageModeView() {
                   </div>
                 </li>
               ))}
-            </ul>
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
         </div>
         <StorageLocalApiPanel />

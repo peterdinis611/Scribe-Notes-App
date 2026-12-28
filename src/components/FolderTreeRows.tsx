@@ -200,6 +200,20 @@ export const FolderTreeFolderRow = memo(function FolderTreeFolderRow({
                 <FolderPlus className="h-3.5 w-3.5" />
               </button>
             </IconTooltip>
+            <IconTooltip label={t('library.deleteFolder')}>
+              <button
+                type="button"
+                className="folder-tree-add folder-tree-add--danger"
+                aria-label={t('library.deleteFolder')}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onDelete(folder.id, folder.name, event)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </IconTooltip>
           </div>
         </div>
       </ContextMenuTrigger>

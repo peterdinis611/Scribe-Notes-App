@@ -1,11 +1,16 @@
-import { convertFileSrc } from '@/lib/tauri'
+import { convertFileSrc, isTauriRuntime } from '@/lib/tauri'
 import type { Editor } from '@tiptap/react'
-import { saveDocumentImage } from '@/lib/db/api'
+import {
+  pickDocumentImagePaths,
+  saveDocumentImage,
+  saveDocumentImageFromPath,
+} from '@/lib/db/api'
 import {
   fileNameForDocumentImage,
   sniffAnimatedImageKind,
   type AnimatedImageKind,
 } from '@/lib/editor/animated-image'
+import { yieldForNativeDialog } from '@/lib/fs/scoped-dialog'
 
 const IMAGE_URL_EXT =
   /\.(?:png|jpe?g|gif|webp|svg|apng|avif|bmp|heic|heif)(?:\?[^#]*)?(?:#.*)?$/i
@@ -107,17 +112,7 @@ async function sniffedKindForFile(file: File): Promise<AnimatedImageKind | null>
   return sniffAnimatedImageKind(header)
 }
 
-export async function insertImageFromFile(
-  editor: Editor,
-  documentId: string,
-  file: File,
-  pos?: number,
-) {
-  const sniffed = await sniffedKindForFile(file)
-  const fileName = fileNameForDocumentImage(file, sniffed)
-  const base64 = await fileToBase64(file)
-  const path = await saveDocumentImage(documentId, fileName, base64)
-
+function insertSavedImage(editor: Editor, src: string, alt: string, pos?: number) {
   let chain = editor.chain().focus()
   if (pos !== undefined) {
     chain = chain.setTextSelection(pos)
@@ -127,13 +122,58 @@ export async function insertImageFromFile(
     .insertContent({
       type: 'image',
       attrs: {
-        src: path,
-        alt: file.name,
+        src,
+        alt,
         width: '480px',
         align: 'center',
       },
     })
     .run()
+}
+
+export type LocalPickedFile = File & { localPath?: string }
+
+export function localPathOf(file: File): string | null {
+  const path = (file as LocalPickedFile).localPath?.trim()
+  return path ? path : null
+}
+
+function filesFromNativePaths(paths: string[]): File[] {
+  return paths.map((path) => {
+    const name = path.split(/[/\\]/).pop() ?? 'photo.jpg'
+    const file = new File([], name) as LocalPickedFile
+    file.localPath = path
+    return file
+  })
+}
+
+export async function insertImageFromFile(
+  editor: Editor,
+  documentId: string,
+  file: File,
+  pos?: number,
+) {
+  const localPath = localPathOf(file)
+  if (localPath && isTauriRuntime()) {
+    await insertImageFromPath(editor, documentId, localPath, pos)
+    return
+  }
+  const sniffed = await sniffedKindForFile(file)
+  const fileName = fileNameForDocumentImage(file, sniffed)
+  const base64 = await fileToBase64(file)
+  const path = await saveDocumentImage(documentId, fileName, base64)
+  insertSavedImage(editor, path, file.name, pos)
+}
+
+export async function insertImageFromPath(
+  editor: Editor,
+  documentId: string,
+  path: string,
+  pos?: number,
+) {
+  const saved = await saveDocumentImageFromPath(documentId, path)
+  const alt = path.split(/[/\\]/).pop() ?? 'photo'
+  insertSavedImage(editor, saved, alt, pos)
 }
 
 export async function insertImagesFromFiles(
@@ -178,7 +218,11 @@ export function isModel3dFile(file: File): boolean {
 
 export function isImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) return true
-  return /\.(?:png|jpe?g|gif|webp|svg|apng)$/i.test(file.name)
+  return /\.(?:png|jpe?g|gif|webp|svg|apng|bmp|heic|heif)$/i.test(file.name)
+}
+
+export function isImagePath(path: string): boolean {
+  return /\.(?:png|jpe?g|gif|webp|svg|apng|bmp|heic|heif)$/i.test(path.trim())
 }
 
 export function isDocumentMediaFile(file: File): boolean {
@@ -203,8 +247,11 @@ export async function insertLottieFromFile(
   file: File,
   pos?: number,
 ) {
-  const base64 = await fileToBase64(file)
-  const path = await saveDocumentImage(documentId, file.name, base64)
+  const localPath = localPathOf(file)
+  const path =
+    localPath && isTauriRuntime()
+      ? await saveDocumentImageFromPath(documentId, localPath)
+      : await saveDocumentImage(documentId, file.name, await fileToBase64(file))
 
   editor
     .chain()
@@ -224,8 +271,11 @@ export async function insertModel3dFromFile(
   file: File,
   pos?: number,
 ) {
-  const base64 = await fileToBase64(file)
-  const path = await saveDocumentImage(documentId, file.name, base64)
+  const localPath = localPathOf(file)
+  const path =
+    localPath && isTauriRuntime()
+      ? await saveDocumentImageFromPath(documentId, localPath)
+      : await saveDocumentImage(documentId, file.name, await fileToBase64(file))
 
   editor
     .chain()
@@ -263,6 +313,23 @@ export async function insertDocumentMediaFromFiles(
   }
 }
 
+/** Insert photos from native picker / window-drop paths into the current page. */
+export async function insertDocumentImagesFromPaths(
+  editor: Editor,
+  documentId: string,
+  paths: string[],
+  pos?: number,
+) {
+  let insertPos = pos
+  for (const path of paths) {
+    if (!isImagePath(path)) continue
+    await insertImageFromPath(editor, documentId, path, insertPos)
+    if (insertPos !== undefined) {
+      insertPos += 1
+    }
+  }
+}
+
 /** Paste raw SVG markup as a saved document image. */
 export function svgMarkupToFile(markup: string, fileName = `pasted-${Date.now()}.svg`): File {
   const trimmed = markup.trim()
@@ -280,10 +347,18 @@ export function extractSvgMarkup(text: string, html = ''): string | null {
 }
 
 export async function replaceImageFromFile(documentId: string, file: File): Promise<string> {
+  const localPath = localPathOf(file)
+  if (localPath && isTauriRuntime()) {
+    return saveDocumentImageFromPath(documentId, localPath)
+  }
   const sniffed = await sniffedKindForFile(file)
   const fileName = fileNameForDocumentImage(file, sniffed)
   const base64 = await fileToBase64(file)
   return saveDocumentImage(documentId, fileName, base64)
+}
+
+export async function replaceImageFromPath(documentId: string, path: string): Promise<string> {
+  return saveDocumentImageFromPath(documentId, path)
 }
 
 export async function saveCroppedImage(documentId: string, dataUrl: string): Promise<string> {
@@ -345,50 +420,77 @@ export async function copyImageToClipboard(src: string): Promise<boolean> {
   }
 }
 
-export function pickImageFiles(options?: { multiple?: boolean }): Promise<File[]> {
+const IMAGE_ACCEPT =
+  'image/*,image/png,image/jpeg,image/gif,image/webp,image/apng,image/svg+xml,image/bmp,image/heic,image/heif,.svg,.gif,.webp,.apng,.bmp,.heic,.heif'
+
+function pickViaHtmlInput(accept: string, multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = 'image/png,image/jpeg,image/gif,image/webp,image/apng,image/svg+xml,.svg,.gif,.webp,.apng'
-    input.multiple = options?.multiple ?? true
-    input.onchange = () => resolve(Array.from(input.files ?? []))
+    input.accept = accept
+    input.multiple = multiple
+    input.style.display = 'none'
+    document.body.appendChild(input)
+    const finish = (files: File[]) => {
+      input.remove()
+      resolve(files)
+    }
+    input.onchange = () => finish(Array.from(input.files ?? []))
+    input.addEventListener('cancel', () => finish([]))
     input.click()
   })
 }
 
-export function pickLottieFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.json,.lottie,application/json,application/zip'
-    input.multiple = options?.multiple ?? false
-    input.onchange = () => resolve(Array.from(input.files ?? []))
-    input.click()
+async function pickNativeImagePaths(options?: {
+  multiple?: boolean
+  media?: boolean
+}): Promise<string[] | null> {
+  if (!isTauriRuntime()) return null
+  await yieldForNativeDialog()
+  return pickDocumentImagePaths({
+    multiple: options?.multiple ?? true,
+    media: options?.media ?? false,
   })
 }
 
-export function pickModel3dFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.glb,.gltf,.usdz,model/gltf-binary,model/gltf+json,model/vnd.usdz+zip'
-    input.multiple = options?.multiple ?? false
-    input.onchange = () => resolve(Array.from(input.files ?? []).filter(isModel3dFile))
-    input.click()
-  })
+export async function pickImagePaths(options?: { multiple?: boolean }): Promise<string[]> {
+  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? true, media: false })
+  return native ?? []
+}
+
+export async function pickImageFiles(options?: { multiple?: boolean }): Promise<File[]> {
+  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: false })
+  if (native) return filesFromNativePaths(native)
+  return pickViaHtmlInput(IMAGE_ACCEPT, options?.multiple ?? true)
+}
+
+export async function pickLottieFiles(options?: { multiple?: boolean }): Promise<File[]> {
+  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: true })
+  if (native) {
+    return filesFromNativePaths(native).filter((file) => isLottieFile(file) && !file.name.match(/\.(png|jpe?g|gif|webp|svg|bmp|heic|heif)$/i))
+  }
+  return pickViaHtmlInput('.json,.lottie,application/json,application/zip', options?.multiple ?? false)
+}
+
+export async function pickModel3dFiles(options?: { multiple?: boolean }): Promise<File[]> {
+  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? false, media: true })
+  if (native) return filesFromNativePaths(native).filter(isModel3dFile)
+  return (await pickViaHtmlInput(
+    '.glb,.gltf,.usdz,model/gltf-binary,model/gltf+json,model/vnd.usdz+zip',
+    options?.multiple ?? false,
+  )).filter(isModel3dFile)
 }
 
 /** Images + Lottie + 3D models in one picker (Insert toolbar / drop). */
-export function pickDocumentMediaFiles(options?: { multiple?: boolean }): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept =
-      'image/png,image/jpeg,image/gif,image/webp,image/apng,image/svg+xml,.svg,.gif,.webp,.apng,.json,.lottie,.glb,.gltf,.usdz,application/json,model/gltf-binary,model/gltf+json'
-    input.multiple = options?.multiple ?? true
-    input.onchange = () => resolve(Array.from(input.files ?? []).filter(isDocumentMediaFile))
-    input.click()
-  })
+export async function pickDocumentMediaFiles(options?: { multiple?: boolean }): Promise<File[]> {
+  const native = await pickNativeImagePaths({ multiple: options?.multiple ?? true, media: true })
+  if (native) return filesFromNativePaths(native).filter(isDocumentMediaFile)
+  return (
+    await pickViaHtmlInput(
+      'image/*,image/png,image/jpeg,image/gif,image/webp,image/apng,image/svg+xml,.svg,.gif,.webp,.apng,.bmp,.heic,.heif,.json,.lottie,.glb,.gltf,.usdz,application/json,model/gltf-binary,model/gltf+json',
+      options?.multiple ?? true,
+    )
+  ).filter(isDocumentMediaFile)
 }
 
 export function extractImageFiles(dataTransfer: DataTransfer): File[] {

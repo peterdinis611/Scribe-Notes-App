@@ -12105,6 +12105,36 @@ html.dark {
   font-size: 13px;
 }
 
+.storage-mode-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.storage-mode-group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.storage-mode-group-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.storage-mode-group-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--color-muted-foreground);
+}
+
 .storage-mode-grid {
   list-style: none;
   margin: 0;
@@ -13656,6 +13686,12 @@ html:not([data-ui-skin]) .folder-tree-row--doc.is-selected {
 .folder-tree-add:focus-visible {
   background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
   color: var(--color-foreground);
+}
+
+.folder-tree-add--danger:hover,
+.folder-tree-add--danger:focus-visible {
+  background: color-mix(in srgb, var(--color-destructive) 12%, transparent);
+  color: var(--color-destructive);
 }
 
 .folder-tree-vault-icon {

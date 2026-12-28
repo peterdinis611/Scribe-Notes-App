@@ -33,6 +33,9 @@ import { peekCachedDocument } from '@/lib/cache/document-cache'
 import { prefetchDocument, prefetchEditorChunks, prefetchOpenDocuments } from '@/lib/cache/prefetch-document'
 import { scheduleIdle } from '@/lib/schedule-idle'
 import { createDocument, flushPendingWrites, type Document } from '@/lib/db/api'
+import { insertDocumentImagesFromPaths } from '@/lib/editor/image-utils'
+import { queuePendingImageInsert } from '@/lib/editor/pending-image-insert'
+import { editorRefs } from '@/store/editorRefs'
 import { prependDocumentSummary } from '@/lib/db/library-sync'
 import { importDocumentFromPath } from '@/lib/import-document'
 import { applyDiskPersistResult } from '@/lib/disk-sync'
@@ -134,8 +137,45 @@ export function AppLayout() {
     [dispatch, navigate],
   )
 
+  const insertDroppedImages = useCallback(
+    async (paths: string[]) => {
+      if (paths.length === 0) return
+      let documentId = activeDocument?.id ?? null
+      if (!documentId) {
+        const created = await createDocument({
+          title: t('library.untitledPage'),
+          folderId: null,
+          contentJson: JSON.stringify({ type: 'doc', content: [] }),
+        })
+        dispatch(updateDocuments((prev) => prependDocumentSummary(prev, created)))
+        dispatch(setActiveDocumentId(created.id))
+        dispatch(setActiveDocument(created))
+        documentId = created.id
+        queuePendingImageInsert({ paths, documentId })
+        await navigate(ROUTES.document(created.id))
+        return
+      }
+
+      const editor = editorRefs.editor
+      if (editor && !editor.isDestroyed) {
+        try {
+          await insertDocumentImagesFromPaths(editor, documentId, paths)
+          toast.success(t('fileDrop.imagesInserted', { count: paths.length }))
+        } catch (error) {
+          toast.error(t('image.uploadError'), String(error))
+        }
+        return
+      }
+
+      queuePendingImageInsert({ paths, documentId })
+      await navigate(ROUTES.document(documentId))
+    },
+    [activeDocument?.id, dispatch, navigate, t],
+  )
+
   const fileDrop = useAppFileDrop({
     onImported: openImportedDocuments,
+    onInsertImages: insertDroppedImages,
     t: (key, options) => t(key, options),
     toastSuccess: (title, detail) => toast.success(title, detail),
     toastError: (title, detail) => toast.error(title, detail),

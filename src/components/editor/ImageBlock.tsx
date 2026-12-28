@@ -234,6 +234,8 @@ export function ImageBlock({
       const path = await replaceImageFromFile(documentId, file)
       updateAttributes({ src: path, alt: file.name })
       setBroken(false)
+    } catch (error) {
+      toast.error(t('image.uploadError'), String(error))
     } finally {
       setBusy(false)
     }
