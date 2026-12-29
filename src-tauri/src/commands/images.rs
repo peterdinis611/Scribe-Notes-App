@@ -41,7 +41,10 @@ pub struct LibraryAsset {
     pub modified_at: Option<i64>,
 }
 
-fn document_title_for(conn: &rusqlite::Connection, document_id: &str) -> Result<Option<String>, String> {
+fn document_title_for(
+    conn: &rusqlite::Connection,
+    document_id: &str,
+) -> Result<Option<String>, String> {
     if document_id.is_empty() {
         return Ok(None);
     }
@@ -405,21 +408,31 @@ fn looks_like_lottie_json(bytes: &[u8]) -> bool {
 
 fn looks_like_lottie_zip(bytes: &[u8]) -> bool {
     // ZIP local file header
-    bytes.len() >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && (bytes[2] == 0x03 || bytes[2] == 0x05)
+    bytes.len() >= 4
+        && bytes[0] == 0x50
+        && bytes[1] == 0x4B
+        && (bytes[2] == 0x03 || bytes[2] == 0x05)
 }
 
 fn looks_like_glb(bytes: &[u8]) -> bool {
     // glTF binary magic: "glTF"
-    bytes.len() >= 12 && bytes[0] == b'g' && bytes[1] == b'l' && bytes[2] == b'T' && bytes[3] == b'F'
+    bytes.len() >= 12
+        && bytes[0] == b'g'
+        && bytes[1] == b'l'
+        && bytes[2] == b'T'
+        && bytes[3] == b'F'
 }
 
 fn looks_like_gltf_json(bytes: &[u8]) -> bool {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(bytes) else {
         return false;
     };
-    value
-        .as_object()
-        .is_some_and(|obj| obj.contains_key("asset") && (obj.contains_key("meshes") || obj.contains_key("nodes") || obj.contains_key("scenes")))
+    value.as_object().is_some_and(|obj| {
+        obj.contains_key("asset")
+            && (obj.contains_key("meshes")
+                || obj.contains_key("nodes")
+                || obj.contains_key("scenes"))
+    })
 }
 
 #[tauri::command]
@@ -499,7 +512,8 @@ pub fn save_document_image_from_path(
         .and_then(|n| n.to_str())
         .unwrap_or("photo.jpg")
         .to_string();
-    let bytes = std::fs::read(&validated).map_err(|e| format!("Fotku sa nepodarilo načítať: {e}"))?;
+    let bytes =
+        std::fs::read(&validated).map_err(|e| format!("Fotku sa nepodarilo načítať: {e}"))?;
     persist_document_image_bytes(&app, &conn, &document_id, &file_name, bytes)
 }
 
@@ -704,8 +718,8 @@ pub fn delete_library_asset(
     }
 
     let validated = gate.validate_read(&app, &conn, &path_buf)?;
-    let docs_canon = std::fs::canonicalize(&documents_dir)
-        .unwrap_or_else(|_| documents_dir.clone());
+    let docs_canon =
+        std::fs::canonicalize(&documents_dir).unwrap_or_else(|_| documents_dir.clone());
     let assets_root = docs_canon.join("assets");
 
     if !validated.starts_with(&assets_root) {
@@ -766,7 +780,8 @@ pub fn delete_library_asset_folder(
             }
         }
     }
-    std::fs::remove_dir_all(&folder_canon).map_err(|e| format!("Priečinok sa nepodarilo vymazať: {e}"))?;
+    std::fs::remove_dir_all(&folder_canon)
+        .map_err(|e| format!("Priečinok sa nepodarilo vymazať: {e}"))?;
     Ok(deleted)
 }
 
@@ -891,7 +906,8 @@ fn convert_one_image(
     if !is_photo_path(&validated) {
         return Err("Tento súbor nie je podporovaný obrázok.".into());
     }
-    let bytes = std::fs::read(&validated).map_err(|e| format!("Obrázok sa nepodarilo načítať: {e}"))?;
+    let bytes =
+        std::fs::read(&validated).map_err(|e| format!("Obrázok sa nepodarilo načítať: {e}"))?;
     let decoded = decode_convert_source(bytes, &validated)?;
     let converted = convert_image_bytes(&decoded, target_format)?;
     let stem = sanitize_stem(

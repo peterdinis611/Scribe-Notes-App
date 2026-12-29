@@ -25,9 +25,8 @@ fn flatten_rgb(img: &DynamicImage) -> RgbImage {
     for (x, y, pixel) in rgba.enumerate_pixels() {
         let [r, g, b, a] = pixel.0;
         let alpha = a as u16;
-        let blend = |channel: u8| -> u8 {
-            (((channel as u16) * alpha + 255 * (255 - alpha)) / 255) as u8
-        };
+        let blend =
+            |channel: u8| -> u8 { (((channel as u16) * alpha + 255 * (255 - alpha)) / 255) as u8 };
         rgb.put_pixel(x, y, Rgb([blend(r), blend(g), blend(b)]));
     }
     rgb
@@ -50,8 +49,11 @@ fn encode_target(img: &DynamicImage, target: &str, jpeg_quality: u8) -> Result<V
         }
         "png" => {
             let rgba = img.to_rgba8();
-            let encoder =
-                PngEncoder::new_with_quality(&mut out, CompressionType::Best, PngFilterType::Adaptive);
+            let encoder = PngEncoder::new_with_quality(
+                &mut out,
+                CompressionType::Best,
+                PngFilterType::Adaptive,
+            );
             encoder
                 .write_image(
                     rgba.as_raw(),
@@ -143,8 +145,9 @@ mod tests {
     use image::{ImageBuffer, ImageFormat, Rgba};
 
     fn alpha_png() -> Vec<u8> {
-        let img: ImageBuffer<Rgba<u8>, Vec<u8>> =
-            ImageBuffer::from_fn(24, 16, |x, _| Rgba([20, 80, 200, if x < 12 { 255 } else { 90 }]));
+        let img: ImageBuffer<Rgba<u8>, Vec<u8>> = ImageBuffer::from_fn(24, 16, |x, _| {
+            Rgba([20, 80, 200, if x < 12 { 255 } else { 90 }])
+        });
         let mut out = Cursor::new(Vec::new());
         DynamicImage::ImageRgba8(img)
             .write_to(&mut out, ImageFormat::Png)

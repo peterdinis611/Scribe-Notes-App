@@ -5653,6 +5653,26 @@
     "ocrNoteCreated": "OCR note created",
     "ocrNoteFailed": "Could not create OCR note"
   },
+  "imageConvert": {
+    "kicker": "Format",
+    "title": "Convert images",
+    "body": "Pick one or more images, a target type, and a folder. Originals stay unchanged.",
+    "addImages": "Add images",
+    "selected": "{{count}} file(s)",
+    "empty": "Drop images here, or choose them. Batches are fine.",
+    "remove": "Remove from list",
+    "target": "Target format",
+    "pickFolder": "Output folder",
+    "pickFolderTitle": "Where to save converted images",
+    "folderHint": "Choose a folder",
+    "insertIntoPage": "Insert converted images into the open page",
+    "convert": "Convert",
+    "converting": "Converting…",
+    "done": "Converted {{count}} → {{format}}",
+    "partial": "{{count}} file(s) could not be converted",
+    "error": "Image conversion failed",
+    "localOnly": "Only a local image file can be converted"
+  },
   "map": {
     "provider": "OpenStreetMap",
     "edit": "Edit",

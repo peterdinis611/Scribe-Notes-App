@@ -5671,6 +5671,26 @@
     "ocrNoteCreated": "OCR poznámka vytvorená",
     "ocrNoteFailed": "OCR poznámku sa nepodarilo vytvoriť"
   },
+  "imageConvert": {
+    "kicker": "Formát",
+    "title": "Konvertovať obrázky",
+    "body": "Vyberte jeden alebo viac obrázkov, cieľový typ a priečinok. Originály ostanú nezmenené.",
+    "addImages": "Pridať obrázky",
+    "selected": "{{count}} súbor(ov)",
+    "empty": "Pretiahnite sem obrázky, alebo ich vyberte. Naraz ich môže ísť viac.",
+    "remove": "Odstrániť zo zoznamu",
+    "target": "Cieľový formát",
+    "pickFolder": "Cieľový priečinok",
+    "pickFolderTitle": "Kam uložiť skonvertované obrázky",
+    "folderHint": "Vyberte priečinok",
+    "insertIntoPage": "Vložiť skonvertované obrázky do otvorenej stránky",
+    "convert": "Konvertovať",
+    "converting": "Konvertujem…",
+    "done": "Skonvertovaných {{count}} → {{format}}",
+    "partial": "{{count}} súbor(ov) sa nepodarilo skonvertovať",
+    "error": "Konverzia obrázkov zlyhala",
+    "localOnly": "Konvertovať sa dá len lokálny súbor obrázka"
+  },
   "map": {
     "provider": "OpenStreetMap",
     "edit": "Upraviť",
