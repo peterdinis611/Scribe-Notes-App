@@ -646,8 +646,8 @@
     "badge": "Co nowego w {{version}}",
     "kicker": "Notatki wydawnicze",
     "title": "Scribe {{version}}",
-    "subtitle": "Offline AI you can feel — search rewrite, shared prompts, and Python/Rust parity — still fully local on this Mac.",
-    "editionMark": "Local AI · Library",
+    "subtitle": "Konwersja zdjęć, wstawianie arkuszy i kodu oraz paragon z telefonu — nadal lokalnie na tym Macu.",
+    "editionMark": "Media · Pliki · Capture",
     "tagsLabel": "Motywy w tym wydaniu",
     "tags": {
       "agent": "Agent",
@@ -688,7 +688,7 @@
     },
     "stillLocal": {
       "title": "Wciąż lokalnie",
-      "description": "Szybsze natywne potoki, ten sam model prywatności — notatki, przechwytywanie i synchronizacja pozostają na tym komputerze Mac."
+      "description": "Pliki, zdjęcia i capture zostają na tym Macu. Bez konta i chmury."
     },
     "pageWorkspace": {
       "title": "Obszar roboczy strony",
@@ -1066,6 +1066,22 @@
     "pythonParity": {
       "title": "Python scribe_ai parity",
       "description": "Sidecar mirrors Rust prompts, intent routing, citation pack, and revision AI for local agents."
+    },
+    "imageConvert": {
+      "title": "Konwersja obrazów",
+      "description": "Wsadowo konwertuj PNG, JPEG, WebP, GIF, BMP i HEIC. Ustaw jakość JPEG i maks. bok, potem zamień obraz w otwartej notatce."
+    },
+    "fileInsert": {
+      "title": "Wstawianie plików",
+      "description": "Wstaw arkusze, CSV, HTML i pliki źródłowe. Arkusz Excela zachowuje nazwę i wiersz nagłówka."
+    },
+    "capturePhoto": {
+      "title": "Capture ze zdjęciem",
+      "description": "Na stronie capture w telefonie zrób zdjęcie paragonu lub tablicy. Notatka w Inboxie zachowa zdjęcie i tekst OCR."
+    },
+    "imageTune": {
+      "title": "Dopracowanie eksportu",
+      "description": "Folder docelowy wybierasz raz — Scribe go zapamięta — albo konwertujesz wszystkie obrazy w Magazynie bez pustego dialogu."
     }
   },
   "wikiNav": {
@@ -2330,8 +2346,8 @@
             "As notes grow, link them with wiki links. Specialist agents, Local AI, Revision AI, the connection map, and MCP (Cursor / Claude) are power tools — useful when you need them, not required to start writing."
           ],
           "points": [
-            "{{version}} highlights — specialist agents, handoffs, digests & recipes, calendar spawn, files ingest",
-            "Everything below works offline except optional embeds or MCP hosts you choose to connect"
+            "Nowości {{version}} — konwersja obrazów, wstawianie plików, capture zdjęcia z OCR",
+            "Wszystko poniżej działa offline, poza opcjonalnymi embedami lub hostami MCP, które sam podłączysz"
           ]
         },
         "privacy": {
@@ -2350,8 +2366,9 @@
             "Create documents from New, templates, Demo, Quick note, or Journal. Edits auto-save to the app database."
           ],
           "points": [
-            "A green Saved indicator means the in-app copy is current.",
-            "Disk .scribe writes can fail without losing your work — check Settings → Storage if you see a disk warning."
+            "Zielony wskaźnik Zapisano oznacza, że kopia w aplikacji jest aktualna.",
+            "Zapis .scribe na dysk może się nie udać bez utraty pracy — przy ostrzeżeniu dysku sprawdź Ustawienia → Magazyn.",
+            "Importuj notatki z Worda, Pages, PDF, Excela, CSV, HTML, EPUB i wielu plików źródłowych."
           ]
         },
         "library": {
@@ -2391,19 +2408,21 @@
         },
         "editor": {
           "title": "Redaktor",
-          "summary": "Tekst sformatowany, czyszczenie wklejania, multimedia i fokus",
+          "summary": "Tekst sformatowany, pliki, obrazy i fokus",
           "paragraphs": [
-            "The center page is a TipTap rich-text editor with a formatting toolbar for styles, lists, tables, images, and colors.",
-            "Scribe {{version}} also cleans messy Word / Pages / web HTML on paste, and can embed local 3D models (GLB / GLTF) beside diagrams and media blocks."
+            "Środkowa strona to edytor TipTap z paskiem formatowania stylów, list, tabel, obrazów i kolorów.",
+            "Do otwartej notatki wstawisz xlsx, csv, html i kod. Obrazy — także HEIC — konwertujesz z paska obrazu, menu Plik lub Magazynu."
           ],
           "points": [
-            "Text vs MD — switch between rich text and Markdown",
-            "Slash /continue — Local AI continue-writing from your own library (when enabled)",
-            "Smart paste — Rust normalizes dirty HTML before TipTap insert",
-            "3D model — insert GLB / GLTF from the slash menu or Insert toolbar",
-            "Reading mode and focus mode hide chrome for fewer distractions",
-            "Layout / Page — continuous vs paginated layout",
-            "Microphone in the toolbar (⌘⇧M) dictates at the cursor using macOS speech recognition"
+            "Tekst / MD — przełączanie między tekstem sformatowanym a Markdown",
+            "Wstawianie plików — arkusze, CSV, HTML i źródła jako edytowalne bloki",
+            "Konwersja obrazów — PNG, JPEG, WebP, GIF, BMP i HEIC, z jakością i maks. rozmiarem",
+            "Slash /continue — Lokalna AI dopisuje tekst z Twojej biblioteki (gdy włączona)",
+            "Smart paste — Rust normalizuje brudny HTML przed wstawieniem do TipTap",
+            "Model 3D — wstaw GLB / GLTF z menu slash lub paska Wstaw",
+            "Tryb czytania i fokus ukrywają chrome",
+            "Układ / Strona — ciągły vs stronicowany",
+            "Mikrofon na pasku (⌘⇧M) dyktuje w miejscu kursora przez rozpoznawanie mowy macOS"
           ]
         },
         "search": {
@@ -2753,6 +2772,42 @@
         "vies": {
           "label": "VIES",
           "hint": "EU VAT ID check on invoices"
+        },
+        "europeana": {
+          "hint": "Obrazy europejskiego dziedzictwa kulturowego (CC)",
+          "label": "Europeana"
+        },
+        "freesound": {
+          "hint": "Klipy audio CC do notatek multimedialnych",
+          "label": "Freesound"
+        },
+        "languagetool": {
+          "hint": "Sprawdzanie gramatyki zaznaczenia i coacha",
+          "label": "LanguageTool"
+        },
+        "libretranslate": {
+          "hint": "Tłumaczenie zaznaczenia / agenta /translate",
+          "label": "LibreTranslate"
+        },
+        "opencitations": {
+          "hint": "Kto cytuje DOI w pakiecie badawczym",
+          "label": "OpenCitations"
+        },
+        "photon": {
+          "hint": "Zapasowe geokodowanie, gdy Nominatim nie działa",
+          "label": "Photon (Komoot)"
+        },
+        "podcasts": {
+          "hint": "Wyszukiwanie podcastów bez kluczy API",
+          "label": "Podcasty (iTunes)"
+        },
+        "rijksmuseum": {
+          "hint": "Otwarte obrazy Rijksmuseum (CC)",
+          "label": "Rijksmuseum"
+        },
+        "vatcomply": {
+          "hint": "Stawki VAT + zapasowa kontrola VAT na fakturach",
+          "label": "VATComply"
         }
       }
     }
@@ -3951,7 +4006,8 @@
     "leftOutlineOff": "Ukryj lewy zarys",
     "resize": "Zmień rozmiar panelu",
     "resizeHint": "Przeciągnij, aby zmienić rozmiar. Podwójne kliknięcie rozszerza do dostępnej szerokości; ponowne podwójne kliknięcie resetuje.",
-    "autoExpand": "Rozszerz automatycznie"
+    "autoExpand": "Rozszerz automatycznie",
+    "importBatch": "Zaimportowano ({{count}})"
   },
   "panels": {
     "comments": {
@@ -4269,6 +4325,22 @@
       "applyBulletInsert": "Wstaw",
       "applyBulletInserted": "Punkt wstawiony do notatki",
       "applyBulletInsertError": "Nie udało się wstawić do edytora"
+    },
+    "importBatch": {
+      "ariaLabel": "Zaimportowane dokumenty",
+      "clear": "Wyczyść listę partii",
+      "count_one": "{{count}} plik w tej partii",
+      "count_other": "{{count}} plików w tej partii",
+      "empty": "Nic jeszcze nie zaimportowano",
+      "emptyHint": "Zaimportuj pliki lub folder — pojawią się tutaj, żebyś mógł między nimi przechodzić.",
+      "emptySubtitle": "Brak plików w tej partii",
+      "hide": "Ukryj panel importu",
+      "hint": "Kliknij plik, aby go otworzyć, albo użyj poprzedni / następny.",
+      "next": "Następny",
+      "openNow": "Otwórz teraz",
+      "prev": "Poprzedni",
+      "title": "Zaimportowano",
+      "untitled": "Bez tytułu"
     }
   },
   "focusMode": {
@@ -4467,7 +4539,8 @@
       "expiresAt": "Wygasa {{time}}",
       "copyError": "Nie udało się skopiować",
       "openError": "Nie udało się otworzyć URL"
-    }
+    },
+    "convertAllImages": "Konwertuj wszystkie obrazy"
   },
   "diagnostics": {
     "loadError": "Nie udało się załadować diagnostyki",
@@ -4845,7 +4918,9 @@
     "resolvedToast": "Połączono [[{{label}}]] → {{title}}",
     "resolveError": "Nie udało się rozwiązać linku wiki",
     "createdToast": "Utworzono „{{title}}“ i połączono",
-    "createError": "Nie udało się utworzyć notatki"
+    "createError": "Nie udało się utworzyć notatki",
+    "wikipedia": "Wikipedia: ",
+    "wikipediaOpen": "Otwórz artykuł"
   },
   "templates": {
     "title": "Nowy dokument",
@@ -5106,7 +5181,8 @@
     "loadingPages": "Otwieranie PDF…",
     "pageAria": "{{title}} — strona {{page}} z {{total}}",
     "errorFallback": "Nie udało się wygenerować podglądu PDF.",
-    "errorHint": "Spróbuj ponownie lub wyeksportuj bezpośrednio do pliku z menu Plik."
+    "errorHint": "Spróbuj ponownie lub wyeksportuj bezpośrednio do pliku z menu Plik.",
+    "refresh": "Odśwież"
   },
   "toolbar": {
     "groups": {
@@ -5511,7 +5587,13 @@
       "fri": "Pt",
       "sat": "Sb",
       "sun": "Nd"
-    }
+    },
+    "dailyBriefingHolidaysTitle": "Święta",
+    "dailyBriefingQuoteTitle": "Cytat",
+    "dailyBriefingSunrise": "Wschód słońca",
+    "dailyBriefingSunset": "Zachód słońca",
+    "dailyBriefingWeatherHint": "Prognoza Open-Meteo + wschód/zachód (domyślnie: Bratysława). Sieć tylko po włączeniu w Scribe APIs.",
+    "dailyBriefingWeatherTitle": "Pogoda"
   },
   "wikiEmbed": {
     "open": "Otwórz dokument",
@@ -5594,7 +5676,7 @@
   "imageConvert": {
     "kicker": "Format",
     "title": "Konwertuj obrazy",
-    "body": "Wybierz jeden lub więcej obrazów, format docelowy i folder. Oryginały zostają bez zmian.",
+    "body": "Wybierz jeden lub więcej obrazów — także HEIC z telefonu — format, jakość i rozmiar. Oryginały zostają bez zmian.",
     "addImages": "Dodaj obrazy",
     "selected_one": "{{count}} plik",
     "selected_few": "{{count}} pliki",
@@ -5612,7 +5694,13 @@
     "done": "Przekonwertowano {{count}} → {{format}}",
     "partial": "Nie udało się przekonwertować {{count}} plik(ów)",
     "error": "Konwersja obrazów nie powiodła się",
-    "localOnly": "Konwertować można tylko lokalny plik obrazu"
+    "localOnly": "Konwertować można tylko lokalny plik obrazu",
+    "quality": "Jakość JPEG",
+    "maxEdge": "Maks. bok",
+    "maxEdgeOriginal": "Oryginał",
+    "folderDefault": "Dokumenty/Scribe/converted",
+    "replaceInNote": "Zamień ten obraz w otwartej notatce",
+    "replaceMissed": "Skonwertowano, ale otwarta notatka nie ma już tego obrazu"
   },
   "map": {
     "provider": "OpenStreetMap",
@@ -5631,7 +5719,24 @@
     "clickToAdd": "Kliknij mapę, aby umieścić znacznik",
     "markers": "Markery",
     "addMarker": "Dodaj znacznik",
-    "markerLabel": "Etykieta"
+    "markerLabel": "Etykieta",
+    "etaError": "Trasowanie OSRM nie powiodło się",
+    "etaNeedMarkers": "Dodaj co najmniej dwa znaczniki, aby policzyć ETA",
+    "etaResult": "{{km}} km · ~{{mins}} min ({{profile}})",
+    "etaRunning": "OSRM…",
+    "etaSearch": "ETA samochodem",
+    "geocodeApplied": "Miejsce dodane do mapy",
+    "geocodeEmpty": "Nie znaleziono miejsc",
+    "geocodeError": "Geokodowanie nie powiodło się — sprawdź sieć (Nominatim)",
+    "geocodeLabel": "Szukaj miejsca",
+    "geocodePlaceholder": "Bratysława, Wiedeń…",
+    "geocodeRunning": "Szukam…",
+    "geocodeSearch": "Geokoduj",
+    "poiApplied": "Dodano {{count}} miejsc w pobliżu",
+    "poiEmpty": "W pobliżu nie ma kawiarni / bibliotek",
+    "poiError": "Wyszukiwanie POI przez Overpass nie powiodło się",
+    "poiRunning": "Overpass…",
+    "poiSearch": "Pobliskie POI"
   },
   "video": {
     "replace": "Zastąp URL",
@@ -5679,7 +5784,7 @@
   },
   "capture": {
     "title": "Przechwytywanie mobilne",
-    "description": "Gdy Scribe jest otwarte, uruchom lokalną stronę przechwytywania. Domyślnie tylko localhost; włącz LAN, aby dotrzeć do telefonu w sieci Wi‑Fi. Token nie pojawia się w ciągu zapytania.",
+    "description": "Gdy Scribe jest otwarty, uruchom lokalną stronę capture. Z telefonu wyślij notatkę lub zdjęcie. Domyślnie tylko localhost; LAN włącz dla Wi-Fi. OCR uzupełni notatkę w Inboxie.",
     "lanTitle": "Serwer przechwytywania",
     "lanDescription": "Domyślnie wiąże się z 127.0.0.1. Włącz LAN (0.0.0.0), aby telefon w tej samej sieci Wi‑Fi mógł otworzyć stronę. Żądania POST wymagają Authorization: Bearer.",
     "allowLan": "Zezwól na LAN (Wi‑Fi)",
@@ -5694,7 +5799,7 @@
     "urlCopied": "URL skopiowany",
     "urlCopyError": "Nie udało się skopiować adresu URL",
     "qrAlt": "Kod QR do przechwytywania mobilnego",
-    "scanHint": "Zeskanuj aparatem telefonu, a następnie napisz i wyślij.",
+    "scanHint": "Zeskanuj aparatem telefonu, napisz notatkę albo dodaj zdjęcie.",
     "localhostWarning": "Tylko localhost — telefony w Wi‑Fi nie dotrą do 127.0.0.1. Włącz „Zezwól na LAN” i uruchom przechwytywanie ponownie.",
     "inboxTitle": "Folder Skrzynka odbiorcza",
     "inboxDescription": "Przechwytywania tworzą notatki w folderze Skrzynka odbiorcza najwyższego poziomu (lub Schránka, jeśli już istnieje). Przyporządkuj je później jak każdą inną notatkę.",
@@ -5789,7 +5894,22 @@
     "subtotal": "Suma częściowa",
     "tax": "Podatek",
     "total": "Razem",
-    "export": "Eksportuj PDF"
+    "export": "Eksportuj PDF",
+    "fxApplied": "Przeliczono {{from}} → {{to}} po kursie {{rate}}",
+    "fxConvert": "Przelicz ceny pozycji",
+    "fxError": "Przeliczenie waluty nie powiodło się — sprawdź sieć i kody ISO (EUR, USD…)",
+    "fxFrom": "Z waluty",
+    "fxHint": "Używa dzisiejszych kursów EBC przez Frankfurter. Mnoży każdą cenę jednostkową.",
+    "fxRunning": "Przeliczam…",
+    "fxTitle": "Przelicz ceny jednostkowe (Frankfurter / EBC)",
+    "fxTo": "Na walutę",
+    "vatCheck": "Sprawdź NIP",
+    "vatError": "Sprawdzenie NIP nie powiodło się — usługa może być niedostępna",
+    "vatInvalid": "Numer VAT jest nieprawidłowy",
+    "vatPlaceholder": "NIP (np. SK2020264768)",
+    "vatRate": "{{country}} podstawowy VAT {{rate}}%",
+    "vatRunning": "Sprawdzam…",
+    "vatValid": "Poprawny {{vat}} — {{name}}"
   },
   "vault": {
     "createTitle": "Zaszyfrowane archiwum?",
@@ -5903,7 +6023,9 @@
     "insertBelow": "Wstaw poniżej",
     "replace": "Zamień",
     "working": "Pracuję…",
-    "error": "Nie udało się przepisać zaznaczenia"
+    "error": "Nie udało się przepisać zaznaczenia",
+    "dictionary": "Słownik",
+    "dictionaryError": "Wyszukiwanie w słowniku nie powiodło się"
   },
   "wikiGhost": {
     "hint": "Link [[{{title}}]]"

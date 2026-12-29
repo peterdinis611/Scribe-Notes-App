@@ -5,13 +5,13 @@ import { APP_SHORT_VERSION, APP_VERSION } from '@/lib/app-version'
 describe('WhatsNew highlights', () => {
   it('lists edition highlights', () => {
     expect(WHATS_NEW_50_HIGHLIGHTS).toEqual([
-      'offlineAiFelt',
-      'searchRewrite',
-      'aiSurface',
-      'pythonParity',
+      'imageConvert',
+      'fileInsert',
+      'capturePhoto',
+      'imageTune',
       'stillLocal',
     ])
-    expect(WHATS_NEW_50_TAG_KEYS).toEqual(['localAi', 'library', 'agent'])
+    expect(WHATS_NEW_50_TAG_KEYS).toEqual(['media', 'library', 'capture'])
   })
 
   it('matches app version 5.5.3', () => {

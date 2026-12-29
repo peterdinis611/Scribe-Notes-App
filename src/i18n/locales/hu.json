@@ -646,8 +646,8 @@
     "badge": "Mi újság a {{version}}‑ban",
     "kicker": "Kiadási megjegyzések",
     "title": "Scribe {{version}}",
-    "subtitle": "Offline AI you can feel — search rewrite, shared prompts, and Python/Rust parity — still fully local on this Mac.",
-    "editionMark": "Local AI · Library",
+    "subtitle": "Fotók konvertálása, táblázatok és kód beszúrása, nyugta a telefonról — továbbra is helyben ezen a Macen.",
+    "editionMark": "Média · Fájlok · Capture",
     "tagsLabel": "Témák ebben a kiadásban",
     "tags": {
       "agent": "Ügynök",
@@ -688,7 +688,7 @@
     },
     "stillLocal": {
       "title": "Még mindig helyi",
-      "description": "Gyorsabb natív csővezetékek, ugyanaz a adatvédelmi modell — a jegyzetek, felvételek és szinkronizálás ezen a Mac-en maradnak."
+      "description": "A fájlok, fotók és a capture ezen a Macen maradnak. Fiók és felhő nélkül."
     },
     "pageWorkspace": {
       "title": "Oldal munkaterület",
@@ -1066,6 +1066,22 @@
     "pythonParity": {
       "title": "Python scribe_ai parity",
       "description": "Sidecar mirrors Rust prompts, intent routing, citation pack, and revision AI for local agents."
+    },
+    "imageConvert": {
+      "title": "Képkonvertálás",
+      "description": "Kötegelten konvertáljon PNG, JPEG, WebP, GIF, BMP és HEIC fájlokat. Állítsa a JPEG minőséget és a max. oldalt, majd cserélje a képet a nyitott jegyzetben."
+    },
+    "fileInsert": {
+      "title": "Fájlok beszúrása",
+      "description": "Táblázatokat, CSV-t, HTML-t és forrásfájlokat szúrhat az oldalra. Az Excel lap megtartja a nevét és a fejlécsort."
+    },
+    "capturePhoto": {
+      "title": "Capture fotóval",
+      "description": "A telefonos capture oldalon fotózza le a nyugtát vagy a táblát. Az Inbox jegyzet megőrzi a fotót és az OCR szöveget."
+    },
+    "imageTune": {
+      "title": "Export finomhangolása",
+      "description": "A célmappát egyszer választja ki — a Scribe megjegyzi — vagy a Tárhelyen az összes képet konvertálja üres párbeszéd nélkül."
     }
   },
   "wikiNav": {
@@ -2330,8 +2346,8 @@
             "As notes grow, link them with wiki links. Specialist agents, Local AI, Revision AI, the connection map, and MCP (Cursor / Claude) are power tools — useful when you need them, not required to start writing."
           ],
           "points": [
-            "{{version}} highlights — specialist agents, handoffs, digests & recipes, calendar spawn, files ingest",
-            "Everything below works offline except optional embeds or MCP hosts you choose to connect"
+            "{{version}} újdonságai — képkonvertálás, fájlbeszúrás, telefonos fotó OCR-rel",
+            "Az alábbiak offline működnek, kivéve a választott embedeket vagy MCP gazdákat"
           ]
         },
         "privacy": {
@@ -2350,8 +2366,9 @@
             "Create documents from New, templates, Demo, Quick note, or Journal. Edits auto-save to the app database."
           ],
           "points": [
-            "A green Saved indicator means the in-app copy is current.",
-            "Disk .scribe writes can fail without losing your work — check Settings → Storage if you see a disk warning."
+            "A zöld Mentve jelző azt jelenti, hogy az alkalmazáson belüli másolat aktuális.",
+            "A .scribe lemezírás sikertelen lehet anélkül, hogy elveszne a munka — lemezfigyelmeztetésnél nézze meg a Beállítások → Tárhely menüt.",
+            "Jegyzeteket importálhat Word, Pages, PDF, Excel, CSV, HTML, EPUB és sok forrásfájlból."
           ]
         },
         "library": {
@@ -2391,19 +2408,21 @@
         },
         "editor": {
           "title": "Szerkesztő",
-          "summary": "Formázott szöveg, beillesztés tisztítása, média és fókusz",
+          "summary": "Formázott szöveg, fájlok, képek és fókusz",
           "paragraphs": [
-            "The center page is a TipTap rich-text editor with a formatting toolbar for styles, lists, tables, images, and colors.",
-            "Scribe {{version}} also cleans messy Word / Pages / web HTML on paste, and can embed local 3D models (GLB / GLTF) beside diagrams and media blocks."
+            "A középső oldal TipTap szerkesztő eszköztárral a stílusokhoz, listákhoz, táblázatokhoz, képekhez és színekhez.",
+            "A nyitott jegyzetbe xlsx, csv, html és kódfájlokat szúrhat. A képeket — a HEIC-et is — a kép eszköztárból, a Fájl menüből vagy a Tárhelyről konvertálhatja."
           ],
           "points": [
-            "Text vs MD — switch between rich text and Markdown",
-            "Slash /continue — Local AI continue-writing from your own library (when enabled)",
-            "Smart paste — Rust normalizes dirty HTML before TipTap insert",
-            "3D model — insert GLB / GLTF from the slash menu or Insert toolbar",
-            "Reading mode and focus mode hide chrome for fewer distractions",
-            "Layout / Page — continuous vs paginated layout",
-            "Microphone in the toolbar (⌘⇧M) dictates at the cursor using macOS speech recognition"
+            "Szöveg / MD — váltás formázott szöveg és Markdown között",
+            "Fájlbeszúrás — táblázatok, CSV, HTML és források szerkeszthető blokként",
+            "Képkonvertálás — PNG, JPEG, WebP, GIF, BMP és HEIC, minőséggel és max. mérettel",
+            "Slash /continue — a Helyi AI a saját könyvtárából folytatja az írást (ha be van kapcsolva)",
+            "Okos beillesztés — a Rust normalizálja a piszkos HTML-t a TipTap előtt",
+            "3D modell — GLB / GLTF beszúrása a slash menüből vagy a Beszúrás sávból",
+            "Az olvasó és a fókusz mód elrejti a kezelőfelületet",
+            "Elrendezés / Oldal — folyamatos vagy lapozott",
+            "A mikrofon az eszköztáron (⌘⇧M) a kurzorhoz diktál a macOS beszédfelismeréssel"
           ]
         },
         "search": {
@@ -2753,6 +2772,42 @@
         "vies": {
           "label": "VIES",
           "hint": "EU VAT ID check on invoices"
+        },
+        "europeana": {
+          "hint": "Európai kulturális örökség képei (CC)",
+          "label": "Europeana"
+        },
+        "freesound": {
+          "hint": "CC hangklipek médiajegyzetekhez",
+          "label": "Freesound"
+        },
+        "languagetool": {
+          "hint": "Nyelvhelyesség a kijelöléshez és a coachhoz",
+          "label": "LanguageTool"
+        },
+        "libretranslate": {
+          "hint": "Kijelölés / ügynök /translate fordítása",
+          "label": "LibreTranslate"
+        },
+        "opencitations": {
+          "hint": "Ki idéz egy DOI-t a kutatási csomagban",
+          "label": "OpenCitations"
+        },
+        "photon": {
+          "hint": "Tartalék geokódolás, ha a Nominatim nem elérhető",
+          "label": "Photon (Komoot)"
+        },
+        "podcasts": {
+          "hint": "Podcast keresés API-kulcs nélkül",
+          "label": "Podcastok (iTunes)"
+        },
+        "rijksmuseum": {
+          "hint": "A Rijksmuseum nyílt képei (CC)",
+          "label": "Rijksmuseum"
+        },
+        "vatcomply": {
+          "hint": "ÁFA kulcsok + tartalék adószám-ellenőrzés a számlákon",
+          "label": "VATComply"
         }
       }
     }
@@ -3951,7 +4006,8 @@
     "leftOutlineOff": "Bal vázlat elrejtése",
     "resize": "Panel átméretezése",
     "resizeHint": "Húzza az átméretezéshez. Dupla kattintás a rendelkezésre álló szélességre bővíti; újbóli dupla kattintás visszaállítja.",
-    "autoExpand": "Automatikus kibontás"
+    "autoExpand": "Automatikus kibontás",
+    "importBatch": "Importálva ({{count}})"
   },
   "panels": {
     "comments": {
@@ -4269,6 +4325,22 @@
       "applyBulletInsert": "Beszúrás",
       "applyBulletInserted": "Elem beszúrva a jegyzetbe",
       "applyBulletInsertError": "Nem sikerült beszúrni a szerkesztőbe"
+    },
+    "importBatch": {
+      "ariaLabel": "Importált dokumentumok",
+      "clear": "Köteglista törlése",
+      "count_one": "{{count}} fájl ebben a kötegben",
+      "count_other": "{{count}} fájl ebben a kötegben",
+      "empty": "Még nincs import",
+      "emptyHint": "Importáljon fájlokat vagy mappát — itt jelennek meg, hogy válthasson közöttük.",
+      "emptySubtitle": "Nincs fájl ebben a kötegben",
+      "hide": "Import panel elrejtése",
+      "hint": "Kattintson a fájlra a megnyitáshoz, vagy használja az előző / következő gombot.",
+      "next": "Következő",
+      "openNow": "Megnyitás most",
+      "prev": "Előző",
+      "title": "Importálva",
+      "untitled": "Névtelen"
     }
   },
   "focusMode": {
@@ -4467,7 +4539,8 @@
       "expiresAt": "Lejár {{time}}",
       "copyError": "Nem sikerült másolni",
       "openError": "Nem sikerült megnyitni az URL-t"
-    }
+    },
+    "convertAllImages": "Összes kép konvertálása"
   },
   "diagnostics": {
     "loadError": "Nem sikerült betölteni a diagnosztikát",
@@ -4845,7 +4918,9 @@
     "resolvedToast": "Hivatkozva [[{{label}}]] → {{title}}",
     "resolveError": "Nem sikerült feloldani a wiki hivatkozást",
     "createdToast": "Létrehozva „{{title}}“ és hivatkozva",
-    "createError": "Nem sikerült létrehozni a jegyzetet"
+    "createError": "Nem sikerült létrehozni a jegyzetet",
+    "wikipedia": "Wikipédia: ",
+    "wikipediaOpen": "Cikk megnyitása"
   },
   "templates": {
     "title": "Új dokumentum",
@@ -5106,7 +5181,8 @@
     "loadingPages": "PDF megnyitása…",
     "pageAria": "{{title}} — {{page}}. oldal a {{total}}-ból",
     "errorFallback": "Nem sikerült PDF előnézetet generálni.",
-    "errorHint": "Próbálja újra, vagy exportáljon közvetlenül egy fájlba a Fájl menüből."
+    "errorHint": "Próbálja újra, vagy exportáljon közvetlenül egy fájlba a Fájl menüből.",
+    "refresh": "Frissítés"
   },
   "toolbar": {
     "groups": {
@@ -5511,7 +5587,13 @@
       "fri": "Pé",
       "sat": "Sz",
       "sun": "V"
-    }
+    },
+    "dailyBriefingHolidaysTitle": "Ünnepek",
+    "dailyBriefingQuoteTitle": "Idézet",
+    "dailyBriefingSunrise": "Napkelte",
+    "dailyBriefingSunset": "Napnyugta",
+    "dailyBriefingWeatherHint": "Open-Meteo előrejelzés + napkelte/napnyugta (alapértelmezett: Pozsony). Hálózat csak a Scribe API-k bekapcsolása után.",
+    "dailyBriefingWeatherTitle": "Időjárás"
   },
   "wikiEmbed": {
     "open": "Dokumentum megnyitása",
@@ -5594,7 +5676,7 @@
   "imageConvert": {
     "kicker": "Formátum",
     "title": "Képek konvertálása",
-    "body": "Válasszon egy vagy több képet, célformátumot és mappát. Az eredetik változatlanok maradnak.",
+    "body": "Válasszon egy vagy több képet — a telefonos HEIC-et is — célformátumot, minőséget és méretet. Az eredetik változatlanok maradnak.",
     "addImages": "Képek hozzáadása",
     "selected": "{{count}} fájl",
     "empty": "Húzza ide a képeket, vagy válassza ki őket. Több is mehet egyszerre.",
@@ -5609,7 +5691,15 @@
     "done": "{{count}} konvertálva → {{format}}",
     "partial": "{{count}} fájlt nem sikerült konvertálni",
     "error": "A képkonvertálás sikertelen",
-    "localOnly": "Csak helyi képfájl konvertálható"
+    "localOnly": "Csak helyi képfájl konvertálható",
+    "quality": "JPEG minőség",
+    "maxEdge": "Max. oldal",
+    "maxEdgeOriginal": "Eredeti",
+    "folderDefault": "Dokumentumok/Scribe/converted",
+    "replaceInNote": "A kép cseréje a nyitott jegyzetben",
+    "replaceMissed": "Konvertálva, de a nyitott jegyzetben már nincs meg ez a kép",
+    "selected_one": "{{count}} fájl",
+    "selected_other": "{{count}} fájl"
   },
   "map": {
     "provider": "OpenStreetMap",
@@ -5628,7 +5718,24 @@
     "clickToAdd": "Kattintson a térképre a jelölő elhelyezéséhez",
     "markers": "Jelölők",
     "addMarker": "Jelölő hozzáadása",
-    "markerLabel": "Címke"
+    "markerLabel": "Címke",
+    "etaError": "Az OSRM útvonaltervezés sikertelen",
+    "etaNeedMarkers": "Az ETA-hoz legalább két jelölő kell",
+    "etaResult": "{{km}} km · ~{{mins}} perc ({{profile}})",
+    "etaRunning": "OSRM…",
+    "etaSearch": "Autós ETA",
+    "geocodeApplied": "A hely felkerült a térképre",
+    "geocodeEmpty": "Nincs találat",
+    "geocodeError": "A geokódolás sikertelen — ellenőrizze a hálózatot (Nominatim)",
+    "geocodeLabel": "Hely keresése",
+    "geocodePlaceholder": "Pozsony, Bécs…",
+    "geocodeRunning": "Keresés…",
+    "geocodeSearch": "Geokódolás",
+    "poiApplied": "{{count}} közeli hely hozzáadva",
+    "poiEmpty": "A közelben nincs kávézó / könyvtár",
+    "poiError": "Az Overpass POI keresés sikertelen",
+    "poiRunning": "Overpass…",
+    "poiSearch": "Közeli POI-k"
   },
   "video": {
     "replace": "URL cseréje",
@@ -5676,7 +5783,7 @@
   },
   "capture": {
     "title": "Mobil rögzítés",
-    "description": "Amíg Scribe nyitva van, indíts egy helyi rögzítő oldalt. Alapértelmezés szerint csak localhost; engedélyezd a LAN-t, hogy a telefon Wi‑Fi-n elérje. A token nem kerül a lekérdezési stringbe.",
+    "description": "Amíg a Scribe nyitva van, indítson helyi capture oldalt. A telefonról jegyzetet vagy fotót küldhet. Alapból csak localhost; a LAN a Wi-Fihez kell. Az OCR kitölti az Inbox jegyzetet.",
     "lanTitle": "Rögzítő szerver",
     "lanDescription": "Alapértelmezés szerint a 127.0.0.1-hez kötődik. Válaszd a LAN (0.0.0.0) opciót, hogy ugyanazon a Wi‑Fi-n lévő telefon megnyithassa az oldalt. A POST-okhoz Authorization: Bearer szükséges.",
     "allowLan": "LAN engedélyezése (Wi‑Fi)",
@@ -5691,7 +5798,7 @@
     "urlCopied": "URL másolva",
     "urlCopyError": "Nem sikerült másolni az URL-t",
     "qrAlt": "QR-kód a mobil rögzítéshez",
-    "scanHint": "Olvasd be a telefonod kamerájával, majd írd be és küldd el.",
+    "scanHint": "Olvasd be a telefonod kamerájával, írj jegyzetet vagy adj hozzá fotót.",
     "localhostWarning": "Csak localhost — a Wi‑Fi-n lévő telefonok nem érik el a 127.0.0.1-et. Engedélyezd a „LAN engedélyezése” opciót és indítsd újra a rögzítést.",
     "inboxTitle": "Beérkezett mappa",
     "inboxDescription": "A rögzítések jegyzeteket hoznak létre egy felső szintű Beérkezett mappában (vagy Schránka, ha már létezik). Később rangsorold őket, mint bármely más jegyzetet.",
@@ -5786,7 +5893,22 @@
     "subtotal": "Részösszeg",
     "tax": "Adó",
     "total": "Összeg",
-    "export": "PDF exportálása"
+    "export": "PDF exportálása",
+    "fxApplied": "Átváltva {{from}} → {{to}} {{rate}} árfolyamon",
+    "fxConvert": "Tételsorok árainak átváltása",
+    "fxError": "Az árfolyamváltás sikertelen — ellenőrizze a hálózatot és az ISO kódokat (EUR, USD…)",
+    "fxFrom": "Forráspénznem",
+    "fxHint": "A mai EKB árfolyamokat használja a Frankfurteren keresztül. Minden egységárat megszoroz.",
+    "fxRunning": "Átváltás…",
+    "fxTitle": "Egységárak átváltása (Frankfurter / EKB)",
+    "fxTo": "Célpénznem",
+    "vatCheck": "Adószám ellenőrzése",
+    "vatError": "Az adószám ellenőrzése sikertelen — a szolgáltatás nem elérhető",
+    "vatInvalid": "Az adószám érvénytelen",
+    "vatPlaceholder": "Adószám (pl. SK2020264768)",
+    "vatRate": "{{country}} általános ÁFA {{rate}}%",
+    "vatRunning": "Ellenőrzés…",
+    "vatValid": "Érvényes {{vat}} — {{name}}"
   },
   "vault": {
     "createTitle": "Titkosított tároló?",
@@ -5900,7 +6022,9 @@
     "insertBelow": "Beszúrás alulra",
     "replace": "Csere",
     "working": "Működik…",
-    "error": "Nem sikerült újraírni a kijelölést"
+    "error": "Nem sikerült újraírni a kijelölést",
+    "dictionary": "Szótár",
+    "dictionaryError": "A szótár keresése sikertelen"
   },
   "wikiGhost": {
     "hint": "Hivatkozás [[{{title}}]]"

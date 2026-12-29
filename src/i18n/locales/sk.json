@@ -646,8 +646,8 @@
     "badge": "Novinky {{version}}",
     "kicker": "Poznámky k vydaniu",
     "title": "Scribe {{version}}",
-    "subtitle": "Offline AI, ktoré cítiš — prepísanie vyhľadávania, spoločné promptov a parita Python/Rust — stále lokálne na tomto Macu.",
-    "editionMark": "Lokálne AI · Knižnica",
+    "subtitle": "Konverzia fotiek, vloženie tabuliek a kódu a bloček z telefónu — stále lokálne na tomto Macu.",
+    "editionMark": "Médiá · Súbory · Capture",
     "tagsLabel": "Témy tohto vydania",
     "tags": {
       "agent": "Agent",
@@ -688,7 +688,7 @@
     },
     "stillLocal": {
       "title": "Stále lokálne",
-      "description": "Rýchlejšie natívne pipeline, rovnaký privacy model — poznámky, capture a sync ostávajú na tomto Macu."
+      "description": "Súbory, fotky aj capture ostávajú na tomto Macu. Bez účtu a cloudu."
     },
     "pageWorkspace": {
       "title": "Page workspace",
@@ -1066,6 +1066,22 @@
     "pythonParity": {
       "title": "Python scribe_ai parita",
       "description": "Sidecar zrkadlí Rust promptov, intent routing, citation pack a revision AI pre lokálnych agentov."
+    },
+    "imageConvert": {
+      "title": "Konverzia obrázkov",
+      "description": "Dávkovo preveďte PNG, JPEG, WebP, GIF, BMP aj HEIC. Nastavte kvalitu JPEG a max. rozmer a nahraďte obrázok v otvorenej poznámke."
+    },
+    "fileInsert": {
+      "title": "Vloženie súborov",
+      "description": "Do stránky vložíte tabuľky, CSV, HTML aj zdrojáky. Excel hárok si nechá názov a hlavičkový riadok."
+    },
+    "capturePhoto": {
+      "title": "Capture s fotkou",
+      "description": "Z capture stránky v telefóne odfotíte bloček alebo tabuľu. Inbox poznámka si nechá fotku aj OCR text."
+    },
+    "imageTune": {
+      "title": "Doladenie exportu",
+      "description": "Cieľový priečinok vyberiete raz — Scribe si ho zapamätá — alebo skonvertujete všetky obrázky v Úložisku bez prázdneho dialógu."
     }
   },
   "wikiNav": {
@@ -2334,7 +2350,7 @@
             "Keď poznámok pribudne, prepájajte ich wiki odkazmi. Špecializovaní agenti, Lokálna AI, Revision AI, mapa prepojení a MCP (Cursor / Claude) sú pokročilé nástroje — užitočné, keď ich potrebujete, nie povinný štart."
           ],
           "points": [
-            "Novinky {{version}} — špecialisti, handoffy, digesty a recepty, kalendár spawn, súbory ingest",
+            "Novinky {{version}} — konverzia obrázkov, vkladanie súborov, capture fotky s OCR",
             "Všetko nižšie funguje offline okrem voliteľných embedov alebo MCP hostiteľov, ktoré sami pripojíte"
           ]
         },
@@ -2355,7 +2371,8 @@
           ],
           "points": [
             "Zelený indikátor Uložené znamená, že kópia v aplikácii je aktuálna.",
-            "Zápis .scribe na disk môže zlyhať bez straty práce — pri upozornení skontrolujte Nastavenia → Úložisko."
+            "Zápis .scribe na disk môže zlyhať bez straty práce — pri varovaní disku pozrite Nastavenia → Úložisko.",
+            "Importujte poznámky z Wordu, Pages, PDF, Excelu, CSV, HTML, EPUB aj mnohých zdrojových súborov."
           ]
         },
         "library": {
@@ -2395,13 +2412,15 @@
         },
         "editor": {
           "title": "Editor",
-          "summary": "Rich text, čistenie paste, médiá a sústredenie",
+          "summary": "Rich text, súbory, obrázky a sústredenie",
           "paragraphs": [
             "Stredná stránka je TipTap rich-text editor s lištou formátovania pre štýly, zoznamy, tabuľky, obrázky a farby.",
-            "Scribe {{version}} tiež čistí mess HTML z Wordu / Pages / webu pri vložení a vie vložiť lokálne 3D modely (GLB / GLTF) vedľa diagramov a médií."
+            "Do otvorenej poznámky vložíte xlsx, csv, html aj kód. Obrázky — vrátane HEIC — konvertujete z lišty obrázka, menu Súbor alebo z Úložiska."
           ],
           "points": [
             "Text / MD — prepínač medzi rich textom a Markdownom",
+            "Vloženie súborov — tabuľky, CSV, HTML a zdrojáky ako upraviteľné bloky",
+            "Konverzia obrázkov — PNG, JPEG, WebP, GIF, BMP aj HEIC, s kvalitou a max. rozmerom",
             "Slash /continue — Lokálna AI pokračovanie textu z vašej knižnice (ak je zapnutá)",
             "Smart paste — Rust normalizuje špinavé HTML pred TipTap insertom",
             "3D model — vloženie GLB / GLTF zo slash menu alebo Insert lišty",
@@ -4530,7 +4549,8 @@
       "expiresAt": "Vyprší {{time}}",
       "copyError": "Nepodarilo sa skopírovať",
       "openError": "URL sa nepodarilo otvoriť"
-    }
+    },
+    "convertAllImages": "Konvertovať všetky obrázky"
   },
   "diagnostics": {
     "loadError": "Nepodarilo sa načítať diagnostiku",
@@ -5674,7 +5694,7 @@
   "imageConvert": {
     "kicker": "Formát",
     "title": "Konvertovať obrázky",
-    "body": "Vyberte jeden alebo viac obrázkov, cieľový typ a priečinok. Originály ostanú nezmenené.",
+    "body": "Vyberte jeden alebo viac obrázkov — aj HEIC z telefónu — cieľový typ, kvalitu a rozmer. Originály ostanú nezmenené.",
     "addImages": "Pridať obrázky",
     "selected_one": "{{count}} súbor",
     "selected_few": "{{count}} súbory",
@@ -5692,7 +5712,13 @@
     "done": "Skonvertovaných {{count}} → {{format}}",
     "partial": "{{count}} súbor(ov) sa nepodarilo skonvertovať",
     "error": "Konverzia obrázkov zlyhala",
-    "localOnly": "Konvertovať sa dá len lokálny súbor obrázka"
+    "localOnly": "Konvertovať sa dá len lokálny súbor obrázka",
+    "quality": "Kvalita JPEG",
+    "maxEdge": "Max. rozmer",
+    "maxEdgeOriginal": "Pôvodný",
+    "folderDefault": "Dokumenty/Scribe/converted",
+    "replaceInNote": "Nahradiť tento obrázok v otvorenej poznámke",
+    "replaceMissed": "Skonvertované, ale otvorená poznámka už ten obrázok nemá"
   },
   "map": {
     "provider": "OpenStreetMap",
@@ -5776,7 +5802,7 @@
   },
   "capture": {
     "title": "Mobilný zápis",
-    "description": "Kým beží Scribe, spustite lokálnu stránku pre zápis. Predvolene len localhost; LAN zapnite pre telefón na Wi‑Fi. Token nie je v query reťazci.",
+    "description": "Kým je Scribe otvorený, spustite lokálnu capture stránku. Z telefónu pošlete poznámku alebo fotku. Predvolene len localhost; LAN zapnite pre Wi‑Fi. OCR doplní Inbox poznámku.",
     "lanTitle": "Server pre zápis",
     "lanDescription": "Predvolene 127.0.0.1. Zapnite LAN (0.0.0.0), aby telefón na Wi‑Fi otvoril stránku. POST vyžaduje Authorization: Bearer.",
     "allowLan": "Povoliť LAN (Wi‑Fi)",
@@ -5791,7 +5817,7 @@
     "urlCopied": "URL skopírované",
     "urlCopyError": "Nepodarilo sa skopírovať URL",
     "qrAlt": "QR kód pre mobilný zápis",
-    "scanHint": "Naskenujte kamerou telefónu, napíšte a odošlite.",
+    "scanHint": "Naskenujte kamerou telefónu, napíšte poznámku alebo pridajte fotku.",
     "localhostWarning": "Len localhost — telefón na Wi‑Fi nedosiahne 127.0.0.1. Zapnite „Povoliť LAN“ a spustite zápis znova.",
     "inboxTitle": "Priečinok Inbox",
     "inboxDescription": "Zápisy vytvárajú poznámky v priečinku Inbox (alebo Schránka, ak už existuje). Potom ich triedením spracujete ako bežné poznámky.",

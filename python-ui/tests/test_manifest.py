@@ -21,14 +21,14 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(m["version"], APP_VERSION)
         self.assertEqual(m["shortVersion"], short_version())
         self.assertEqual(len(m["whatsNewHighlights"]), 5)
-        self.assertEqual(m["whatsNewTagKeys"], ["native", "library", "editor"])
+        self.assertEqual(m["whatsNewTagKeys"], ["media", "library", "capture"])
         self.assertEqual(
             m["whatsNewHighlights"],
             [
-                "nativeCore",
-                "wikiNative",
-                "taskAgenda",
-                "sourceExport",
+                "imageConvert",
+                "fileInsert",
+                "capturePhoto",
+                "imageTune",
                 "stillLocal",
             ],
         )

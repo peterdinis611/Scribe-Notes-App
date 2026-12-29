@@ -4707,6 +4707,7 @@ dependencies = [
 name = "scribe-capture"
 version = "5.5.3"
 dependencies = [
+ "base64 0.22.1",
  "serde",
  "serde_json",
  "uuid",

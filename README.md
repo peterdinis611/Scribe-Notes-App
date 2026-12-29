@@ -68,6 +68,8 @@ Scribe runs locally on your Mac. No accounts, no cloud — documents, the databa
 - Rich-text editor built on **TipTap** / ProseMirror
 - Switch between formatted text and **Markdown** source
 - Formatting: headings, lists, checklists, tables, images (caption, [React Image Crop](https://github.com/dominictobias/react-image-crop), full-width), links, footnotes
+- **Convert images** — batch PNG / JPEG / WebP / GIF / BMP / HEIC, JPEG quality, max edge, replace the picture in the open note
+- **Insert files** — drop xlsx, csv, html, and source files into the page; Excel sheets keep their name and header row
 - Slash commands (`/`), bubble menu, drag & drop blocks and images; library folders and editor tabs use React DnD
 - Block **snippets** via slash (meeting notes, decision, …)
 - Wiki links (`[[document]]`), embeds (`![[document]]`), comments, math (math.js), Mermaid diagrams, D3 charts (JSON spec: bar / line / area / pie), videos (React Player), maps (React Leaflet / OpenStreetMap), code blocks (React Syntax Highlighter)
@@ -91,7 +93,8 @@ Scribe runs locally on your Mac. No accounts, no cloud — documents, the databa
 ### Documents
 - Custom **`.scribe`** format + disk sync
 - Templates (report, letter, resume, invoice, essay, …) plus **template packs** (import/export `.scribe-templates.json`, Slovak bundles)
-- Import: `.scribe`, `.pages`, `.md`, `.txt`, `.docx`, `.rtf`, `.doc`
+- Import: `.scribe`, `.pages`, `.md`, `.txt`, `.docx`, `.rtf`, `.doc`, `.xlsx`, `.csv`, `.html`, `.pdf`, `.epub`, and many source files
+- **Phone capture** — LAN page sends a note or a photo into Inbox; the photo is stored with OCR text
 - Export: **PDF**, **DOCX**, **Markdown**, **TXT**, **Pages**; export **selection** to MD/PDF
 - **Share package** — local PDF or HTML-ZIP revealed in Finder (AirDrop-friendly; no cloud hosting)
 - Folder **auto-sync** when the documents directory lives in iCloud Drive / Dropbox (multi-Mac tip in Settings)
@@ -101,7 +104,7 @@ Scribe runs locally on your Mac. No accounts, no cloud — documents, the databa
 - Light / dark / system theme + custom colors
 - Random theme generation
 - Configurable documents folder
-- **Interface language:** Slovak or English (Settings → Appearance → Language)
+- **Interface language:** Slovak, English, Czech, Polish, or Hungarian (Settings → Appearance → Language)
 - Optional **MCP setup** in Settings (power users)
 
 ## Tech stack
@@ -240,12 +243,15 @@ src/i18n/
 ├── index.ts          # i18next setup
 └── locales/
     ├── en.json       # English
-    └── sk.json       # Slovak (default)
+    ├── sk.json       # Slovak (default)
+    ├── cs.json       # Czech
+    ├── pl.json       # Polish
+    └── hu.json       # Hungarian
 ```
 
 To add or change UI strings:
 
-1. Add the key to both `en.json` and `sk.json`
+1. Add the key to every built-in locale file
 2. Use `useTranslation()` in React components: `t('settings.language.title')`
 3. Outside React, import `i18n` from `@/i18n` and call `i18n.t(...)`
 

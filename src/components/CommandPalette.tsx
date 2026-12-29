@@ -265,6 +265,22 @@ export function CommandPalette() {
     }
   }, [open, documents.length])
 
+  const pluginActions: PaletteItem[] = useMemo(() => {
+    void pluginsGeneration
+    return listPluginCommands().map((command) => ({
+      type: 'action' as const,
+      id: command.commandId,
+      label: command.title,
+      hint: command.hint,
+      icon: <Puzzle className="h-4 w-4" />,
+      run: () => {
+        void Promise.resolve(command.run()).catch((error) =>
+          toast.error(t('settings.plugins.toggleError'), String(error)),
+        )
+      },
+    }))
+  }, [pluginsGeneration, t])
+
   const actions: PaletteItem[] = useMemo(
     () => [
       {
@@ -1064,18 +1080,7 @@ export function CommandPalette() {
         icon: <Puzzle className="h-4 w-4" />,
         run: () => navigate(ROUTES.plugins()),
       },
-      ...listPluginCommands().map((command) => ({
-        type: 'action' as const,
-        id: command.commandId,
-        label: command.title,
-        hint: command.hint,
-        icon: <Puzzle className="h-4 w-4" />,
-        run: () => {
-          void Promise.resolve(command.run()).catch((error) =>
-            toast.error(t('settings.plugins.toggleError'), String(error)),
-          )
-        },
-      })),
+      ...pluginActions,
       ...(isTauriRuntime()
         ? [
             {
@@ -1337,7 +1342,7 @@ export function CommandPalette() {
       t,
       themeSettings,
       storageModeEnabled,
-      pluginsGeneration,
+      pluginActions,
     ],
   )
 
