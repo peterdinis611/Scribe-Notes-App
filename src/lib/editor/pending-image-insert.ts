@@ -1,5 +1,7 @@
 /** Queue local photos to insert when the editor for a note is ready. */
 
+import { noteCaught } from '@/lib/debug'
+
 export type PendingImageInsert = {
   paths: string[]
   documentId: string
@@ -10,8 +12,8 @@ const KEY = 'scribe-pending-image-insert'
 export function queuePendingImageInsert(payload: PendingImageInsert) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(payload))
-  } catch {
-    /* ignore */
+  } catch (error) {
+    noteCaught('fe', 'queue pending image insert failed', error)
   }
 }
 

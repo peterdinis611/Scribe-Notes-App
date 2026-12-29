@@ -5,6 +5,7 @@ import {
   type ConvertedTextFile,
 } from '@/lib/db/api'
 import { requestInsertPreviewDialog } from '@/lib/insert-preview-dialog'
+import { noteCaught } from '@/lib/debug'
 
 const INSERTABLE_FILE_EXT =
   /\.(txt|md|markdown|mdx|csv|tsv|xml|xsd|xsl|xslt|rss|atom|plist|xlsx|xlsm|ods|json|jsonc|jsonl|ndjson|ya?ml|toml|html|htm|odt|rtf|rs|py|pyw|pyi|ts|tsx|js|jsx|mjs|cjs|go|java|kt|kts|swift|c|h|hh|hpp|hxx|cc|cpp|cxx|cs|fs|fsi|fsx|rb|php|lua|r|pl|pm|sql|css|scss|sass|less|sh|bash|zsh|fish|ps1|bat|cmd|svg|vue|svelte|graphql|gql|proto|diff|patch|log|dart|scala|zig|nim|nix|tf|hcl|ini|cfg|conf|env|tex|latex|astro|sol|wasm|wat|gradle|groovy|elm|hs|clj|cljs|erl|ex|exs|ml)$/i
@@ -36,8 +37,8 @@ export function nodesFromConvertedTextFile(file: ConvertedTextFile): JSONContent
     if (Array.isArray(doc.content) && doc.content.length > 0) {
       return doc.content
     }
-  } catch {
-    /* fall through */
+  } catch (error) {
+    noteCaught('fe', 'converted text file JSON parse failed', error)
   }
   return [{ type: 'paragraph' }]
 }

@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Document } from '@/lib/db/api'
 import { LruCache } from '@/lib/cache/lru-cache'
+import { noteCaught } from '@/lib/debug'
 
 /** Insert until this many entries, then drop down to TARGET_ENTRIES. */
 const MAX_ENTRIES = 72
@@ -65,8 +66,8 @@ function emit(event: { type: 'put' | 'invalidate' | 'clear'; id?: string }) {
   for (const listener of listeners) {
     try {
       listener(event)
-    } catch {
-      // Listeners must not break cache writes.
+    } catch (error) {
+      noteCaught('fe', 'document cache listener failed', error)
     }
   }
 }

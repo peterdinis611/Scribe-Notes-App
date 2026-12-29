@@ -1,5 +1,7 @@
 /** Queue insertable file paths to insert when the editor for a note is ready. */
 
+import { noteCaught } from '@/lib/debug'
+
 export type PendingTextInsert = {
   paths: string[]
   documentId: string
@@ -10,8 +12,8 @@ const KEY = 'scribe-pending-text-insert'
 export function queuePendingTextInsert(payload: PendingTextInsert) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(payload))
-  } catch {
-    /* ignore */
+  } catch (error) {
+    noteCaught('fe', 'queue pending text insert failed', error)
   }
 }
 

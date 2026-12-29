@@ -1026,9 +1026,6 @@ pub fn convert_text_file_to_tiptap(
     antivirus_policy: Option<AntivirusPolicy>,
 ) -> Result<ConvertedTextFile, String> {
     let path = PathBuf::from(path);
-    if path.exists() {
-        gate.grant_from_picker(&path);
-    }
     convert_insertable_text_path(
         &app,
         &state,
