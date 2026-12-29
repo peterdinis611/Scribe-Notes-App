@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <title>caret-loop</title>
+    <style>
+      html, body { margin: 0; background: #1a1a1a; color: #eee; }
+      #host { padding: 32px; }
+      .editor-print-stage {
+        transform-origin: top center;
+        width: 640px;
+      }
+      .editor-print-stage.is-transformed {
+        transform: translateX(-50%) scale(0.85);
+        position: relative;
+        left: 50%;
+      }
+      .tiptap {
+        min-height: 240px;
+        padding: 24px;
+        outline: none;
+        font: 16px/1.7 Georgia, serif;
+        background: #111;
+        border: 1px solid #444;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="host">
+      <div class="editor-print-stage" id="stage">
+        <div id="editor"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/__caret_loop.ts"></script>
+  </body>
+</html>
