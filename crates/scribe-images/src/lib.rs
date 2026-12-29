@@ -3,7 +3,10 @@
 mod convert;
 mod remove_bg;
 
-pub use convert::{convert_image_bytes, ConvertedImage, CONVERT_TARGET_EXTENSIONS};
+pub use convert::{
+    convert_image_bytes, convert_image_bytes_with, ConvertOptions, ConvertedImage,
+    CONVERT_TARGET_EXTENSIONS,
+};
 pub use remove_bg::remove_background_bytes;
 
 use image::codecs::jpeg::JpegEncoder;
@@ -62,7 +65,7 @@ fn has_useful_alpha(img: &DynamicImage) -> bool {
     }
 }
 
-fn downscale(img: DynamicImage, max_edge: u32) -> DynamicImage {
+pub(crate) fn downscale(img: DynamicImage, max_edge: u32) -> DynamicImage {
     if max_edge == 0 {
         return img;
     }

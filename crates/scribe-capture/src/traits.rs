@@ -1,4 +1,4 @@
-use crate::types::CaptureCreated;
+use crate::types::{CaptureCreated, CaptureImage};
 
 /// Validates short-lived capture session tokens (Bearer / custom header).
 pub trait CaptureTokenAuth: Send + Sync {
@@ -13,6 +13,16 @@ pub trait CaptureRateLimit: Send + Sync {
 /// Creates inbox notes from capture POSTs.
 pub trait CaptureInbox: Send + Sync {
     fn create_note(&self, title: &str, body: &str) -> Result<CaptureCreated, String>;
+
+    fn create_capture(
+        &self,
+        title: &str,
+        body: &str,
+        image: Option<&CaptureImage>,
+    ) -> Result<CaptureCreated, String> {
+        let _ = image;
+        self.create_note(title, body)
+    }
 }
 
 /// Stable client key for rate limiting (IP or `"local"`).

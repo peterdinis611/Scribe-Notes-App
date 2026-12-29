@@ -1,7 +1,7 @@
 //! Mobile capture page (single inline HTML document, no external assets).
 //!
 //! Features:
-//! - title, kind (note / task / idea), tags, note body
+//! - title, kind (note / task / idea), tags, note body, optional photo
 //! - live word / character counter, reading time, auto-growing textarea
 //! - draft autosave and restore
 //! - offline queue with exponential backoff, manual retry, and per-item discard
@@ -19,7 +19,9 @@
 //!   "tags": ["str"],
 //!   "kind": "note" | "task" | "idea",
 //!   "client_id": "str",
-//!   "created_at": "RFC 3339 timestamp"
+//!   "created_at": "RFC 3339 timestamp",
+//!   "imageBase64": "data URL or raw base64, optional",
+//!   "imageMime": "image/jpeg"
 //! }
 //! ```
 //!
@@ -226,6 +228,39 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
     .status.warn { color: var(--warn); }
     .status.err { color: var(--err); }
 
+    .photo {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0 4px;
+    }
+    .photo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .photo-actions label,
+    .photo-actions button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+    }
+    .photo-actions input { display: none; }
+    .photo img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 16px 4px 16px 4px;
+      border: 1px solid var(--border);
+    }
+    .photo p { margin: 0; color: var(--muted); font-size: .85rem; }
+
     .conn {
       display: inline-flex;
       align-items: center;
@@ -324,7 +359,16 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
       <input id="title" name="title" autocomplete="off" placeholder="Quick thought…" />
 
       <label for="body">Note</label>
-      <textarea id="body" name="body" required placeholder="Write here…"></textarea>
+      <textarea id="body" name="body" placeholder="Write here, or send a photo…"></textarea>
+      <div class="photo">
+        <div class="photo-actions">
+          <label for="photo">Take photo</label>
+          <input id="photo" name="photo" type="file" accept="image/*" capture="environment" />
+          <button type="button" id="photo-clear" hidden>Remove photo</button>
+        </div>
+        <img id="photo-preview" alt="Selected photo" hidden />
+        <p id="photo-hint">A receipt or whiteboard becomes a note with OCR text.</p>
+      </div>
       <div class="meta">
         <span id="count">0 words</span>
         <span id="draft">No draft</span>
@@ -498,17 +542,53 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
     }
 
     // ---- Draft -----------------------------------------------------------
+    let photoData = '';
+    let photoMime = 'image/jpeg';
+
     function currentFields() {
       return {
         kind: $('kind').value,
         tags: $('tags').value,
         title: $('title').value,
         body: bodyEl.value,
+        imageBase64: photoData,
+        imageMime: photoMime,
       };
+    }
+
+    function setPhoto(dataUrl, mime) {
+      photoData = dataUrl || '';
+      photoMime = mime || 'image/jpeg';
+      const preview = $('photo-preview');
+      const clear = $('photo-clear');
+      if (photoData) {
+        preview.src = photoData;
+        preview.hidden = false;
+        clear.hidden = false;
+      } else {
+        preview.removeAttribute('src');
+        preview.hidden = true;
+        clear.hidden = true;
+      }
+    }
+
+    async function fileToJpegDataUrl(file) {
+      const bitmap = await createImageBitmap(file);
+      const max = 2048;
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return canvas.toDataURL('image/jpeg', 0.86);
     }
 
     function saveDraft() {
       const f = currentFields();
+      delete f.imageBase64;
+      delete f.imageMime;
       const empty = !f.title && !f.body && !f.tags;
       $('discard').hidden = empty;
       if (empty) {
@@ -537,6 +617,8 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
       $('title').value = '';
       bodyEl.value = '';
       $('tags').value = '';
+      $('photo').value = '';
+      setPhoto('', 'image/jpeg');
       drop(KEY_DRAFT);
       $('draft').textContent = 'No draft';
       $('discard').hidden = true;
@@ -554,6 +636,8 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
         kind: f.kind,
         client_id: newId(),
         created_at: new Date().toISOString(),
+        imageBase64: f.imageBase64 || '',
+        imageMime: f.imageMime || 'image/jpeg',
       };
     }
 
@@ -760,8 +844,8 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const fields = currentFields();
-      if (!fields.body.trim()) {
-        setStatus('err', 'Write something first.');
+      if (!fields.body.trim() && !fields.imageBase64) {
+        setStatus('err', 'Write something or add a photo first.');
         bodyEl.focus();
         return;
       }
@@ -813,6 +897,23 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
     });
     bodyEl.addEventListener('input', () => { renderCount(); autoGrow(); saveDraft(); });
     $('title').addEventListener('input', saveDraft);
+    $('photo').addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        setStatus('', 'Preparing photo…');
+        const dataUrl = await fileToJpegDataUrl(file);
+        setPhoto(dataUrl, 'image/jpeg');
+        setStatus('', 'Photo ready.');
+      } catch (err) {
+        setPhoto('', 'image/jpeg');
+        setStatus('err', 'Could not read that photo.');
+      }
+    });
+    $('photo-clear').addEventListener('click', () => {
+      $('photo').value = '';
+      setPhoto('', 'image/jpeg');
+    });
     $('kind').addEventListener('change', () => { applyKind(); saveDraft(); });
 
     $('discard').addEventListener('click', () => {
@@ -903,5 +1004,7 @@ mod tests {
         let html = capture_page("t", "n");
         assert!(html.starts_with("<!DOCTYPE html>"));
         assert_eq!(html.matches("<script>").count(), 1);
+        assert!(html.contains("id=\"photo\""));
+        assert!(html.contains("imageBase64"));
     }
 }

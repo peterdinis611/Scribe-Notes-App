@@ -8,7 +8,23 @@ use image::codecs::webp::WebPEncoder;
 use image::{DynamicImage, ExtendedColorType, ImageEncoder, Rgb, RgbImage};
 use std::io::Cursor;
 
-use crate::{looks_like_svg, normalize_ext, DEFAULT_JPEG_QUALITY, MAX_INPUT_BYTES};
+use crate::{downscale, looks_like_svg, normalize_ext, DEFAULT_JPEG_QUALITY, MAX_INPUT_BYTES};
+
+/// Optional conversion controls. `max_edge == 0` keeps the original size.
+#[derive(Debug, Clone, Copy)]
+pub struct ConvertOptions {
+    pub jpeg_quality: u8,
+    pub max_edge: u32,
+}
+
+impl Default for ConvertOptions {
+    fn default() -> Self {
+        Self {
+            jpeg_quality: DEFAULT_JPEG_QUALITY,
+            max_edge: 0,
+        }
+    }
+}
 
 /// Raster targets the converter can write.
 pub const CONVERT_TARGET_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "bmp"];
@@ -106,6 +122,15 @@ fn encode_target(img: &DynamicImage, target: &str, jpeg_quality: u8) -> Result<V
 
 /// Decode a raster (first frame if animated) and write `target_ext`.
 pub fn convert_image_bytes(bytes: &[u8], target_ext: &str) -> Result<ConvertedImage, String> {
+    convert_image_bytes_with(bytes, target_ext, ConvertOptions::default())
+}
+
+/// Decode a raster and write `target_ext`, optionally resizing and setting JPEG quality.
+pub fn convert_image_bytes_with(
+    bytes: &[u8],
+    target_ext: &str,
+    options: ConvertOptions,
+) -> Result<ConvertedImage, String> {
     if bytes.is_empty() {
         return Err("Prázdny obrázok".into());
     }
@@ -129,7 +154,8 @@ pub fn convert_image_bytes(bytes: &[u8], target_ext: &str) -> Result<ConvertedIm
 
     let img = image::load_from_memory(bytes)
         .map_err(|e| format!("Nepodarilo sa načítať obrázok: {e}"))?;
-    let encoded = encode_target(&img, &target, DEFAULT_JPEG_QUALITY)?;
+    let img = downscale(img, options.max_edge);
+    let encoded = encode_target(&img, &target, options.jpeg_quality)?;
     if encoded.is_empty() {
         return Err("Konverzia vrátila prázdny súbor.".into());
     }
@@ -180,5 +206,22 @@ mod tests {
     fn rejects_unknown_target() {
         let raw = alpha_png();
         assert!(convert_image_bytes(&raw, "tiff").is_err());
+    }
+
+    #[test]
+    fn max_edge_downscales_long_side() {
+        let raw = alpha_png();
+        let converted = convert_image_bytes_with(
+            &raw,
+            "png",
+            ConvertOptions {
+                jpeg_quality: 80,
+                max_edge: 12,
+            },
+        )
+        .unwrap();
+        let decoded = image::load_from_memory(&converted.bytes).unwrap();
+        assert_eq!(decoded.width(), 12);
+        assert_eq!(decoded.height(), 8);
     }
 }

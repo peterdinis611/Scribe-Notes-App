@@ -92,6 +92,22 @@ mod vision {
     }
 }
 
+pub(crate) fn recognize_image_file(path: &std::path::Path) -> OcrResult {
+    #[cfg(target_os = "macos")]
+    {
+        match vision::recognize_text(path) {
+            Ok(result) if !result.text.trim().is_empty() => return result,
+            Ok(_) => {}
+            Err(error) => log::warn!("Vision OCR unavailable: {error}"),
+        }
+    }
+    tesseract_ocr(&path.to_string_lossy()).unwrap_or(OcrResult {
+        text: String::new(),
+        confidence: 0.0,
+        language: "auto".to_string(),
+    })
+}
+
 fn tesseract_ocr(image_path: &str) -> Option<OcrResult> {
     let output = std::process::Command::new("tesseract")
         .arg(image_path)

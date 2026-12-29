@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use crate::html::capture_page;
 use crate::traits::{client_key, CaptureInbox, CaptureRateLimit, CaptureTokenAuth};
+use crate::types::CaptureImage;
 
 fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(8)));
@@ -19,7 +20,7 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)
                     let header_bytes = &buf[..idx];
                     let headers = String::from_utf8_lossy(header_bytes).to_string();
                     let first_line = headers.lines().next()?.to_string();
-                    let content_length = match http_content_length(&headers, 1_048_576) {
+                    let content_length = match http_content_length(&headers, 16_777_216) {
                         Ok(len) => len,
                         Err(_) => return None,
                     };
@@ -36,7 +37,7 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)
                     }
                     return Some((first_line, headers, body));
                 }
-                if buf.len() > 64_000 {
+                if buf.len() > 65_536 {
                     break;
                 }
             }
@@ -157,6 +158,37 @@ struct CaptureBody {
     body: String,
     #[serde(default)]
     text: String,
+    #[serde(default, rename = "imageBase64")]
+    image_base64: String,
+    #[serde(default, rename = "imageMime")]
+    image_mime: String,
+}
+
+fn decode_capture_image(raw: &str, mime: &str) -> Result<Option<CaptureImage>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let payload = trimmed
+        .split_once(',')
+        .map(|(_, data)| data)
+        .unwrap_or(trimmed);
+    let bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, payload)
+        .map_err(|error| format!("invalid image: {error}"))?;
+    if bytes.is_empty() {
+        return Err("empty image".into());
+    }
+    if bytes.len() > 12 * 1024 * 1024 {
+        return Err("image too large".into());
+    }
+    Ok(Some(CaptureImage {
+        bytes,
+        mime: if mime.trim().is_empty() {
+            "image/jpeg".into()
+        } else {
+            mime.trim().to_string()
+        },
+    }))
 }
 
 fn mint_form_nonce() -> String {
@@ -279,6 +311,8 @@ pub fn handle_connection(
                 title: String::new(),
                 body: String::new(),
                 text: String::new(),
+                image_base64: String::new(),
+                image_mime: String::new(),
             }
         } else if let Ok(json) = serde_json::from_slice(&body_bytes) {
             json
@@ -300,6 +334,8 @@ pub fn handle_connection(
                 title,
                 body,
                 text: String::new(),
+                image_base64: String::new(),
+                image_mime: String::new(),
             }
         };
 
@@ -312,7 +348,23 @@ pub fn handle_connection(
         if let Ok(mut guard) = form_nonce.lock() {
             *guard = Some(next_nonce.clone());
         }
-        if text.trim().is_empty() {
+        let image = match decode_capture_image(&parsed.image_base64, &parsed.image_mime) {
+            Ok(image) => image,
+            Err(error) => {
+                let payload = serde_json::json!({
+                    "error": error,
+                    "nonce": next_nonce,
+                });
+                write_response(
+                    &mut stream,
+                    "400 Bad Request",
+                    "application/json",
+                    payload.to_string().as_bytes(),
+                );
+                return;
+            }
+        };
+        if text.trim().is_empty() && image.is_none() {
             let payload = serde_json::json!({
                 "error": "body is required",
                 "nonce": next_nonce,
@@ -326,7 +378,7 @@ pub fn handle_connection(
             return;
         }
 
-        match inbox.create_note(&parsed.title, &text) {
+        match inbox.create_capture(&parsed.title, &text, image.as_ref()) {
             Ok(created) => {
                 if let Ok(mut last) = last_activity.lock() {
                     *last = Instant::now();

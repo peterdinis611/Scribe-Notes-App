@@ -41,7 +41,6 @@ pub fn xlsx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
     }
 
     let sheet_list: Vec<_> = sheets.into_iter().take(MAX_SHEETS).collect();
-    let multiple_sheets = sheet_list.len() > 1;
     let mut nodes: Vec<Value> = Vec::new();
     for (index, (name, rel_id)) in sheet_list.into_iter().enumerate() {
         let path = rel_id
@@ -57,20 +56,27 @@ pub fn xlsx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
             continue;
         };
 
-        if multiple_sheets {
-            let title = if name.is_empty() {
-                "Sheet".to_string()
-            } else {
-                name
-            };
-            nodes.push(json!({
-                "type": "heading",
-                "attrs": { "level": 2 },
-                "content": [{ "type": "text", "text": title }],
-            }));
-        }
+        let title = if name.trim().is_empty() {
+            format!("Sheet {}", index + 1)
+        } else {
+            name
+        };
+        nodes.push(json!({
+            "type": "heading",
+            "attrs": { "level": 2 },
+            "content": [{ "type": "text", "text": title }],
+        }));
 
         nodes.push(table);
+        if rows.len() > MAX_ROWS {
+            nodes.push(json!({
+                "type": "paragraph",
+                "content": [{
+                    "type": "text",
+                    "text": format!("Showing the first {MAX_ROWS} rows of this sheet.")
+                }],
+            }));
+        }
         nodes.push(json!({ "type": "paragraph" }));
     }
 
@@ -93,7 +99,18 @@ pub fn csv_text_to_tiptap(text: &str, delimiter: Option<char>) -> Result<String,
     let Some(table) = sheet_rows_to_table(&rows) else {
         return Ok(EMPTY_DOC_JSON.to_string());
     };
-    Ok(doc_json(vec![table, json!({ "type": "paragraph" })]))
+    let mut nodes = vec![table];
+    if rows.len() > MAX_ROWS {
+        nodes.push(json!({
+            "type": "paragraph",
+            "content": [{
+                "type": "text",
+                "text": format!("Showing the first {MAX_ROWS} rows.")
+            }],
+        }));
+    }
+    nodes.push(json!({ "type": "paragraph" }));
+    Ok(doc_json(nodes))
 }
 
 /// Extract TipTap tables as row-major string matrices.
@@ -725,10 +742,12 @@ mod tests {
         let doc: Value = serde_json::from_str(&json).unwrap();
         let nodes = doc["content"].as_array().unwrap();
 
-        // Single sheet → table + trailing paragraph (no section heading).
-        assert_eq!(nodes.len(), 2);
-        assert_eq!(nodes[0]["type"], "table");
-        let rows = nodes[0]["content"].as_array().unwrap();
+        // Sheet name heading, table, trailing paragraph.
+        assert_eq!(nodes.len(), 3);
+        assert_eq!(nodes[0]["type"], "heading");
+        assert_eq!(nodes[0]["content"][0]["text"], "Rozpočet");
+        assert_eq!(nodes[1]["type"], "table");
+        let rows = nodes[1]["content"].as_array().unwrap();
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["content"][0]["type"], "tableHeader");
         assert_eq!(rows[0]["content"][0]["content"][0]["content"][0]["text"], "Názov");
@@ -743,7 +762,7 @@ mod tests {
         assert_eq!(rows[1]["content"][1]["content"][0]["content"][0]["text"], "42");
         assert_eq!(rows[1]["content"][2]["content"][0].get("content"), None);
         assert_eq!(rows[1]["content"][3]["content"][0]["content"][0]["text"], "TRUE");
-        assert_eq!(nodes[1]["type"], "paragraph");
+        assert_eq!(nodes[2]["type"], "paragraph");
     }
 
     #[test]
@@ -753,9 +772,10 @@ mod tests {
         let doc: Value = serde_json::from_str(&json).unwrap();
         let nodes = doc["content"].as_array().unwrap();
 
-        assert_eq!(nodes[0]["type"], "table");
+        assert_eq!(nodes[0]["type"], "heading");
+        assert_eq!(nodes[1]["type"], "table");
         assert_eq!(
-            nodes[0]["content"][0]["content"][0]["content"][0]["content"][0]["text"],
+            nodes[1]["content"][0]["content"][0]["content"][0]["content"][0]["text"],
             "Inline"
         );
     }

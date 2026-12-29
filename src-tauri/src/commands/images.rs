@@ -1,6 +1,7 @@
 use crate::db::DbState;
 use crate::images::{
-    convert_image_bytes, optimize_image_bytes, remove_background_bytes, OptimizeOptions,
+    convert_image_bytes_with, optimize_image_bytes, remove_background_bytes, ConvertOptions,
+    OptimizeOptions,
 };
 use crate::security::PathAccessGate;
 use crate::storage;
@@ -225,7 +226,7 @@ fn looks_like_heic(bytes: &[u8]) -> bool {
     )
 }
 
-fn convert_heic_bytes_to_jpeg(bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub(crate) fn convert_heic_bytes_to_jpeg(bytes: &[u8]) -> Result<Vec<u8>, String> {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = bytes;
@@ -260,7 +261,7 @@ fn convert_heic_bytes_to_jpeg(bytes: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 
-fn persist_document_image_bytes(
+pub(crate) fn persist_document_image_bytes(
     app: &AppHandle,
     conn: &rusqlite::Connection,
     document_id: &str,
@@ -842,7 +843,7 @@ fn unique_output_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
     candidate
 }
 
-fn decode_convert_source(bytes: Vec<u8>, path: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn decode_convert_source(bytes: Vec<u8>, path: &Path) -> Result<Vec<u8>, String> {
     let ext = extension_of(path);
     if ext == "heic" || ext == "heif" || looks_like_heic(&bytes) {
         convert_heic_bytes_to_jpeg(&bytes)
@@ -860,15 +861,28 @@ pub fn convert_image_files(
     paths: Vec<String>,
     target_format: String,
     output_dir: String,
+    jpeg_quality: Option<u8>,
+    max_edge: Option<u32>,
 ) -> Result<ConvertImagesResult, String> {
     if paths.is_empty() {
         return Err("Vyberte aspoň jeden obrázok.".into());
     }
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let output = gate.validate_read(&app, &conn, Path::new(&output_dir))?;
+    let output = if output_dir.trim().is_empty() {
+        let dir = storage::get_documents_dir(&app, &conn)?.join("converted");
+        std::fs::create_dir_all(&dir).map_err(|e| format!("Cieľový priečinok sa nepodarilo vytvoriť: {e}"))?;
+        gate.grant_from_picker(&dir);
+        dir
+    } else {
+        gate.validate_read(&app, &conn, Path::new(&output_dir))?
+    };
     if !output.is_dir() {
         return Err("Cieľ musí byť priečinok.".into());
     }
+    let options = ConvertOptions {
+        jpeg_quality: jpeg_quality.unwrap_or(82).clamp(40, 95),
+        max_edge: max_edge.unwrap_or(0),
+    };
 
     let mut converted = Vec::new();
     let mut failed = Vec::new();
@@ -877,7 +891,15 @@ pub fn convert_image_files(
         if source_path.is_empty() {
             continue;
         }
-        match convert_one_image(&app, &conn, &gate, &source_path, &target_format, &output) {
+        match convert_one_image(
+            &app,
+            &conn,
+            &gate,
+            &source_path,
+            &target_format,
+            &output,
+            options,
+        ) {
             Ok(file) => converted.push(file),
             Err(error) => failed.push(ConvertImageFailure { source_path, error }),
         }
@@ -898,6 +920,7 @@ fn convert_one_image(
     source_path: &str,
     target_format: &str,
     output_dir: &Path,
+    options: ConvertOptions,
 ) -> Result<ConvertedImageFile, String> {
     let validated = gate.validate_read(app, conn, Path::new(source_path))?;
     if !validated.is_file() {
@@ -909,7 +932,7 @@ fn convert_one_image(
     let bytes =
         std::fs::read(&validated).map_err(|e| format!("Obrázok sa nepodarilo načítať: {e}"))?;
     let decoded = decode_convert_source(bytes, &validated)?;
-    let converted = convert_image_bytes(&decoded, target_format)?;
+    let converted = convert_image_bytes_with(&decoded, target_format, options)?;
     let stem = sanitize_stem(
         validated
             .file_name()
