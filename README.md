@@ -362,7 +362,8 @@ scribe/
 │   ├── scribe-cli/               # `scribe` CLI for the local library
 │   ├── scribe-export/            # docx, epub, html, and Apple document conversion
 │   ├── scribe-images/            # resize, re-encode, background removal
-│   └── scribe-guard/             # loopback rate limit and bearer tokens
+│   ├── scribe-guard/             # loopback rate limit and bearer tokens
+│   └── scribe-security/          # path gates, keychain secrets, archive confinement
 │
 ├── nlp/                          # Optional Local AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC methods: embed, analyze, placeholder, …

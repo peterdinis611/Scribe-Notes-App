@@ -8,6 +8,7 @@ members = [
   "crates/scribe-images",
   "crates/scribe-math",
   "crates/scribe-guard",
+  "crates/scribe-security",
   "crates/scribe-agent",
   "crates/scribe-ai",
   "crates/scribe-audit",

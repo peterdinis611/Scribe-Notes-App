@@ -362,7 +362,8 @@ scribe/
 │   ├── scribe-cli/               # príkaz `scribe` nad lokálnou knižnicou
 │   ├── scribe-export/            # docx, epub, html a konverzia Apple dokumentov
 │   ├── scribe-images/            # zmenšenie, prekódovanie, odstránenie pozadia
-│   └── scribe-guard/             # limit lokálneho HTTP a krátke tokeny
+│   ├── scribe-guard/             # limit lokálneho HTTP a krátke tokeny
+│   └── scribe-security/          # cesty, keychain, tokeny a ochrana pred únikom z archívu
 │
 ├── nlp/                          # Voliteľná Lokálna AI (Python 3.10+)
 │   ├── scribe_nlp/               # JSON-RPC metódy: embed, analyze, placeholder, …

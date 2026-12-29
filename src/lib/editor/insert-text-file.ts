@@ -13,6 +13,8 @@ const INSERTABLE_BASENAMES = /^(dockerfile|makefile|gnumakefile|cmakelists\.txt)
 
 export function isInsertableTextPath(path: string): boolean {
   const name = path.trim().split(/[/\\]/).pop() ?? ''
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.scribe.json') || lower.endsWith('.scribe')) return false
   return INSERTABLE_FILE_EXT.test(name) || INSERTABLE_BASENAMES.test(name)
 }
 
@@ -97,7 +99,11 @@ export async function insertTextFilesFromPaths(
     }
     return 0
   }
-  return previewThenInsert(editor, converted, pos)
+  const inserted = await previewThenInsert(editor, converted, pos)
+  if (failed.length > 0) {
+    throw new Error(failed.map((item) => item.error).join('\n'))
+  }
+  return inserted
 }
 
 export async function pickAndInsertTextFiles(editor: Editor): Promise<number> {

@@ -138,6 +138,9 @@ jobs:
       - name: Clippy scribe-guard
         run: cargo clippy -p scribe-guard --locked --all-targets --no-deps -- -D warnings
 
+      - name: Clippy scribe-security
+        run: cargo clippy -p scribe-security --locked --all-targets --no-deps -- -D warnings
+
       - name: Test workspace crates (exclude app)
         run: cargo test --workspace --exclude app --locked
 

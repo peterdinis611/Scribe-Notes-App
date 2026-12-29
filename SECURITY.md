@@ -38,6 +38,8 @@ Scribe is a local-first notes app. This document summarizes the threat model and
 
 ## Path access
 
+Shared path confinement lives in `crates/scribe-security` (`PathAccessGate`, `safe_join_under`). Tauri resolves documents / app-data / temp roots and then validates through that crate.
+
 - Reads/writes outside the documents dir, app data, and temp require a path that was granted by a **native file picker or drag-and-drop** in Rust.
 - Prefer `pick_and_grant_path` / `pick_and_grant_save_path` / `pick_and_import_file` / `pick_and_import_folder`.
 - Grant matching is prefix-of-granted-root only (no reverse-prefix privilege escalation).

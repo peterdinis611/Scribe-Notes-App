@@ -19,6 +19,8 @@ describe('insert text files', () => {
     expect(isInsertableTextPath('/tmp/app.dart')).toBe(true)
     expect(isInsertableTextPath('/tmp/photo.png')).toBe(false)
     expect(isInsertableTextPath('/tmp/report.docx')).toBe(false)
+    expect(isInsertableTextPath('/tmp/note.scribe.json')).toBe(false)
+    expect(isInsertableTextPath('/tmp/note.scribe')).toBe(false)
   })
 
   it('filters and dedupes insertable paths', () => {

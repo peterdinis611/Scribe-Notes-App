@@ -716,6 +716,9 @@ fn insertable_text_format(path: &Path) -> Option<String> {
         .and_then(|name| name.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+    if file_name.ends_with(".scribe.json") || file_name.ends_with(".scribe") {
+        return None;
+    }
     if file_name == "dockerfile"
         || file_name.starts_with("dockerfile.")
         || file_name == "makefile"
@@ -842,6 +845,18 @@ fn decoded_text(bytes: &[u8]) -> scribe_core::DecodedText {
     scribe_core::decode_bytes_detailed(bytes)
 }
 
+fn clip_chars(text: &str, max_chars: usize) -> &str {
+    if text.chars().count() <= max_chars {
+        return text;
+    }
+    let end = text
+        .char_indices()
+        .nth(max_chars)
+        .map(|(index, _)| index)
+        .unwrap_or(text.len());
+    &text[..end]
+}
+
 fn convert_insertable_text_bytes(path: &Path, bytes: &[u8]) -> Result<ConvertedTextFile, String> {
     let format = insertable_text_format(path).ok_or_else(|| INSERT_UNSUPPORTED.to_string())?;
     let limit = insert_size_limit(&format);
@@ -859,10 +874,10 @@ fn convert_insertable_text_bytes(path: &Path, bytes: &[u8]) -> Result<ConvertedT
             let decoded = decoded_text(bytes);
             encoding = decoded.encoding;
             converted_encoding = decoded.converted;
-            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+            if decoded.text.chars().count() > INSERT_TEXT_CHAR_LIMIT {
                 truncated = true;
                 warnings.push("Text bol skrátený pred vložením.".into());
-                export::text_to_tiptap_json(&decoded.text[..INSERT_TEXT_CHAR_LIMIT])
+                export::text_to_tiptap_json(clip_chars(&decoded.text, INSERT_TEXT_CHAR_LIMIT))
             } else {
                 export::text_to_tiptap_json(&decoded.text)
             }
@@ -871,7 +886,7 @@ fn convert_insertable_text_bytes(path: &Path, bytes: &[u8]) -> Result<ConvertedT
             let decoded = decoded_text(bytes);
             encoding = decoded.encoding;
             converted_encoding = decoded.converted;
-            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+            if decoded.text.chars().count() > INSERT_TEXT_CHAR_LIMIT {
                 truncated = true;
                 warnings.push("Markdown bol skrátený na 800 000 znakov.".into());
             }
@@ -898,7 +913,7 @@ fn convert_insertable_text_bytes(path: &Path, bytes: &[u8]) -> Result<ConvertedT
             let decoded = decoded_text(bytes);
             encoding = decoded.encoding;
             converted_encoding = decoded.converted;
-            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+            if decoded.text.chars().count() > INSERT_TEXT_CHAR_LIMIT {
                 truncated = true;
                 warnings.push("XML bolo skrátené na 800 000 znakov.".into());
             }
@@ -1045,18 +1060,29 @@ pub fn pick_and_convert_text_files(
     }
 
     let mut converted = Vec::new();
+    let mut failed = Vec::new();
     for path in paths {
         let path = path
             .into_path()
             .map_err(|_| "Neplatná cesta zo súborového dialógu.".to_string())?;
         gate.grant_from_picker(&path);
-        converted.push(convert_insertable_text_path(
+        match convert_insertable_text_path(
             &app,
             &state,
             &gate,
             &path,
             antivirus_policy.as_ref(),
-        )?);
+        ) {
+            Ok(file) => converted.push(file),
+            Err(error) => failed.push(error),
+        }
+    }
+    if converted.is_empty() {
+        return Err(if failed.is_empty() {
+            INSERT_UNSUPPORTED.to_string()
+        } else {
+            failed.join("\n")
+        });
     }
     Ok(Some(converted))
 }
@@ -1683,6 +1709,8 @@ mod tests {
         assert!(xml.content_json.contains("Hi") || xml.content_json.contains("item"));
 
         assert!(convert_insertable_text_bytes(Path::new("/tmp/photo.png"), b"x").is_err());
+        assert!(insertable_text_format(Path::new("/tmp/note.scribe.json")).is_none());
+        assert!(insertable_text_format(Path::new("/tmp/note.scribe")).is_none());
         let blocked = convert_insertable_text_bytes(
             Path::new("/tmp/bad.xml"),
             b"<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><root>&xxe;</root>",
@@ -1716,6 +1744,14 @@ mod tests {
         assert_eq!(code.format, "code");
         assert!(code.content_json.contains("codeBlock"));
         assert!(code.content_json.contains("fn main"));
+
+        let html = convert_insertable_text_bytes(
+            Path::new("/tmp/page.html"),
+            b"<h1>Hello</h1><p>World</p>",
+        )
+        .unwrap();
+        assert_eq!(html.format, "html");
+        assert!(html.content_json.contains("Hello") || html.content_json.contains("World"));
     }
 
     #[test]
@@ -1724,13 +1760,12 @@ mod tests {
         let bytes = b"Meno,Mesto\nZofia,Ko\x9aice\n";
         let csv = convert_insertable_text_bytes(Path::new("/tmp/mesta.csv"), bytes).unwrap();
         assert!(
-            csv.content_json.contains("Košice") || csv.content_json.contains("Ko"),
+            csv.content_json.contains("Košice"),
             "{}",
             csv.content_json
         );
-        if csv.converted_encoding {
-            assert!(csv.warning.as_deref().unwrap_or("").contains("skonvertovaný"));
-        }
+        assert!(csv.converted_encoding);
+        assert!(csv.warning.as_deref().unwrap_or("").contains("skonvertovaný"));
     }
 
     #[test]
