@@ -160,6 +160,7 @@ folders	set_folder_appearance
 folders	set_folder_archived
 folders	set_folder_pinned
 folders	trash_folder_documents
+images	convert_image_files
 images	delete_library_asset
 images	delete_library_asset_folder
 images	expand_dropped_image_paths
