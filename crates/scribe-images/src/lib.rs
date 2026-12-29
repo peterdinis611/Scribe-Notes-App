@@ -1,7 +1,9 @@
 //! Document image encode/optimize helpers.
 
+mod convert;
 mod remove_bg;
 
+pub use convert::{convert_image_bytes, ConvertedImage, CONVERT_TARGET_EXTENSIONS};
 pub use remove_bg::remove_background_bytes;
 
 use image::codecs::jpeg::JpegEncoder;
@@ -40,7 +42,7 @@ impl Default for OptimizeOptions {
     }
 }
 
-fn looks_like_svg(bytes: &[u8]) -> bool {
+pub(crate) fn looks_like_svg(bytes: &[u8]) -> bool {
     let sample = bytes
         .iter()
         .take(512)
@@ -154,7 +156,7 @@ fn pick_best(
     }
 }
 
-fn normalize_ext(ext: &str) -> String {
+pub(crate) fn normalize_ext(ext: &str) -> String {
     match ext.to_ascii_lowercase().as_str() {
         "jpeg" => "jpg".into(),
         other => other.into(),

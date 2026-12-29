@@ -1,5 +1,7 @@
 use crate::db::DbState;
-use crate::images::{optimize_image_bytes, remove_background_bytes, OptimizeOptions};
+use crate::images::{
+    convert_image_bytes, optimize_image_bytes, remove_background_bytes, OptimizeOptions,
+};
 use crate::security::PathAccessGate;
 use crate::storage;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
