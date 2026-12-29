@@ -79,6 +79,7 @@ Useful env vars:
 | `SCRIBE_NLP_AGENT_TOOL_LIMIT` | Planner default tool count |
 | `SCRIBE_EMBED_BACKEND` | `hash` / `fast` / `quality` |
 | `SCRIBE_NLP_SANDBOX` | Set by Rust spawn (`1`) — Python FS deny-list for DBs/SSH/keychain |
+| `SCRIBE_FILES_API_TOKEN` | Optional bearer for Files API when the sidecar is not given `filesApiToken` by Rust (MCP / operator fallback; spawn allowlists this env) |
 | `SCRIBE_NLP_SEATBELT` | macOS: `1` wraps Python in `sandbox-exec` |
 | `SCRIBE_NLP_NO_SEATBELT` | Force-disable seatbelt even if `SCRIBE_NLP_SEATBELT=1` |
 | `SCRIBE_NLP_DEBUG` | stderr RPC timings |

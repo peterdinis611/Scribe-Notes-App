@@ -96,7 +96,7 @@ def validate_source_path(source: str) -> Path:
     if "\x00" in raw:
         raise TranscribeValidationError("sourcePath contains NUL")
     lower = raw.lower()
-    if lower.startswith("http://") or lower.startswith("https://"):
+    if lower.startswith(("http://", "https://", "file:")):
         raise TranscribeValidationError("remote URLs are not allowed for transcription")
     path = Path(raw)
     if not path.is_absolute():
@@ -107,6 +107,10 @@ def validate_source_path(source: str) -> Path:
         raise TranscribeValidationError(f"sourcePath is not readable: {exc}") from exc
     if not resolved.is_file():
         raise TranscribeValidationError("sourcePath is not a file")
+    from .sandbox import is_sensitive_path
+
+    if is_sensitive_path(str(resolved)):
+        raise TranscribeValidationError("sourcePath is blocked")
     if not _has_video_ext(resolved):
         raise TranscribeValidationError(
             f"unsupported video extension '{resolved.suffix or '(none)'}'"

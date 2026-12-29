@@ -51,6 +51,14 @@ class XmlOpsTests(unittest.TestCase):
         doc = xml_text_to_tiptap_doc("<not closed")
         self.assertEqual(doc["content"][0]["type"], "codeBlock")
 
+    def test_rejects_dtd(self) -> None:
+        payload = '<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><root>&xxe;</root>'
+        meta = inspect_xml({"text": payload})
+        self.assertFalse(meta["wellFormed"])
+        self.assertIn("DOCTYPE", meta["error"] or "")
+        doc = xml_text_to_tiptap_doc(payload)
+        self.assertEqual(doc["content"][0]["type"], "codeBlock")
+
     def test_inspect_xml(self) -> None:
         meta = inspect_xml({"text": SAMPLE})
         self.assertTrue(meta["wellFormed"])

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import builtins
+import io
 import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from scribe_nlp.sandbox import install_sandbox_guards, sandbox_enabled
+from scribe_nlp.sandbox import install_sandbox_guards, is_sensitive_path, sandbox_enabled
 
 
 class SandboxGuardTests(unittest.TestCase):
@@ -33,6 +34,8 @@ class SandboxGuardTests(unittest.TestCase):
 
             # Reset guard for test
             builtins.open = sb._original_open  # type: ignore[attr-defined]
+            io.open = sb._original_io_open  # type: ignore[assignment]
+            os.open = sb._original_os_open  # type: ignore[assignment]
             self.assertTrue(install_sandbox_guards())
             blocked = (
                 Path.home()
@@ -50,6 +53,10 @@ class SandboxGuardTests(unittest.TestCase):
                 handle.flush()
                 with open(handle.name, "rb") as reader:
                     self.assertEqual(reader.read(), b"ok")
+
+    def test_sensitive_ssh_name(self) -> None:
+        self.assertTrue(is_sensitive_path("/Users/me/.ssh/id_ed25519"))
+        self.assertFalse(is_sensitive_path("/tmp/notes.md"))
 
 
 if __name__ == "__main__":

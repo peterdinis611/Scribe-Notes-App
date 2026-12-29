@@ -14,6 +14,7 @@ import json
 from typing import Any
 
 from .config import get_config
+from .path_guard import PathGuardError, resolve_readable_file
 
 
 def _csv_limits() -> tuple[int, int, int]:
@@ -42,16 +43,18 @@ def _decode_text(params: dict[str, Any]) -> str:
         raw = bytes(params["bytes"])
     elif isinstance(params.get("base64"), str) and params["base64"].strip():
         try:
-            raw = base64.b64decode(params["base64"], validate=False)
+            raw = base64.b64decode(params["base64"], validate=True)
         except Exception as exc:  # noqa: BLE001
-            raise CsvOpsError(f"Invalid base64 CSV payload: {exc}") from exc
+            raise CsvOpsError("Invalid base64 CSV payload") from exc
     elif isinstance(params.get("sourcePath"), str) and params["sourcePath"].strip():
-        path = params["sourcePath"].strip()
         try:
+            path = resolve_readable_file(params["sourcePath"])
             with open(path, "rb") as handle:
                 raw = handle.read(MAX_INPUT_BYTES + 1)
+        except PathGuardError as exc:
+            raise CsvOpsError(str(exc)) from exc
         except OSError as exc:
-            raise CsvOpsError(f"Cannot read CSV path: {exc}") from exc
+            raise CsvOpsError("Cannot read CSV path") from exc
 
     if raw is None:
         raise CsvOpsError("Provide text, base64, bytes, or sourcePath")

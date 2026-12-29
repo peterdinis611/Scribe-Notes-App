@@ -19,6 +19,11 @@ class HtmlBuilderTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("<script>", html)
 
+    def test_escapes_plain_string_children(self) -> None:
+        html = el("p", "<img src=x onerror=alert(1)>").render()
+        self.assertIn("&lt;img", html)
+        self.assertNotIn("<img", html)
+
     def test_button_bridge_attrs(self) -> None:
         html = sui_button("Go", event="welcome-new-document", variant="primary").render()
         self.assertIn('data-sui-event="welcome-new-document"', html)

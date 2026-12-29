@@ -10,6 +10,15 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+fn attach_files_api_auth(params: &mut Value, base_url: Option<&str>, token: Option<&str>) {
+    if let Some(url) = base_url {
+        params["baseUrl"] = json!(url);
+    }
+    if let Some(value) = token.map(str::trim).filter(|value| !value.is_empty()) {
+        params["filesApiToken"] = json!(value);
+    }
+}
+
 fn nlp_rpc_debug_enabled() -> bool {
     matches!(
         std::env::var("SCRIBE_NLP_DEBUG")
@@ -938,19 +947,21 @@ impl NlpSidecar {
         path: &str,
         recursive: bool,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "path": path, "recursive": recursive });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_list", params)
     }
 
-    pub fn files_read_text(&self, path: &str, base_url: Option<&str>) -> Result<Value, String> {
+    pub fn files_read_text(
+        &self,
+        path: &str,
+        base_url: Option<&str>,
+        token: Option<&str>,
+    ) -> Result<Value, String> {
         let mut params = json!({ "path": path });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_read_text", params)
     }
 
@@ -961,6 +972,7 @@ impl NlpSidecar {
         glob: Option<&str>,
         limit: i64,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "query": query, "limit": limit });
         if let Some(value) = path {
@@ -969,9 +981,7 @@ impl NlpSidecar {
         if let Some(value) = glob {
             params["glob"] = json!(value);
         }
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_search", params)
     }
 
@@ -980,11 +990,10 @@ impl NlpSidecar {
         path: &str,
         limit: i64,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "path": path, "limit": limit });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_summarize", params)
     }
 
@@ -994,14 +1003,13 @@ impl NlpSidecar {
         path: Option<&str>,
         limit: i64,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "question": question, "limit": limit });
         if let Some(value) = path {
             params["path"] = json!(value);
         }
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_answer", params)
     }
 
@@ -1026,15 +1034,14 @@ impl NlpSidecar {
         limit_files: i64,
         force: bool,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({
             "path": path,
             "limitFiles": limit_files,
             "force": force,
         });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_index", params)
     }
 
@@ -1043,14 +1050,13 @@ impl NlpSidecar {
         path: &str,
         scan_limit: i64,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({
             "path": path,
             "scanLimit": scan_limit,
         });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_index_status", params)
     }
 
@@ -1060,14 +1066,13 @@ impl NlpSidecar {
         scope: Option<&str>,
         limit: i64,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "path": path, "limit": limit });
         if let Some(value) = scope {
             params["scope"] = json!(value);
         }
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_similar", params)
     }
 
@@ -1075,11 +1080,10 @@ impl NlpSidecar {
         &self,
         path: &str,
         base_url: Option<&str>,
+        token: Option<&str>,
     ) -> Result<Value, String> {
         let mut params = json!({ "path": path });
-        if let Some(url) = base_url {
-            params["baseUrl"] = json!(url);
-        }
+        attach_files_api_auth(&mut params, base_url, token);
         self.call_method("files_index_clear", params)
     }
 
@@ -1523,6 +1527,13 @@ fn spawn_sidecar(script_path: &Path, python_bin: &str) -> Result<(SidecarProcess
     // HuggingFace / sentence-transformers cache under temp when sandboxing.
     cmd.env("HF_HOME", format!("{tmpdir}/scribe-nlp-hf"));
     cmd.env("TRANSFORMERS_CACHE", format!("{tmpdir}/scribe-nlp-hf"));
+    // Optional MCP / operator fallback; Tauri injects a rotating token per RPC.
+    if let Ok(token) = std::env::var("SCRIBE_FILES_API_TOKEN") {
+        let trimmed = token.trim();
+        if !trimmed.is_empty() {
+            cmd.env("SCRIBE_FILES_API_TOKEN", trimmed);
+        }
+    }
 
     let mut child = cmd.spawn().map_err(|error| {
         format!("Failed to start Python sidecar ({python_bin}): {error}")

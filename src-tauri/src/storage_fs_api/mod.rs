@@ -67,6 +67,22 @@ impl StorageFsServerState {
             inner: Mutex::new(None),
         }
     }
+
+    /// Current bearer token while the Files API is running.
+    pub fn current_token(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().map(|rt| rt.session.token()))
+    }
+
+    /// Loopback URL of the running Files API, if started.
+    pub fn current_url(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().map(|rt| rt.url.clone()))
+    }
 }
 
 pub fn endpoint_catalog() -> Vec<StorageFsEndpoint> {

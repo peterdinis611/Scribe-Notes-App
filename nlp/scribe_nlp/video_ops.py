@@ -168,11 +168,15 @@ def extract_video_thumbnail(params: dict[str, Any] | None = None) -> dict[str, A
         }
         out_path = str(params.get("outputPath") or params.get("output_path") or "").strip()
         if out_path:
-            dest = Path(out_path)
-            if not dest.is_absolute():
-                raise TranscribeValidationError("outputPath must be absolute")
-            if dest.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
-                raise TranscribeValidationError("outputPath must end with .jpg/.jpeg/.png")
+            from .path_guard import PathGuardError, resolve_writable_output
+
+            try:
+                dest = resolve_writable_output(
+                    out_path,
+                    allowed_suffixes=frozenset({".jpg", ".jpeg", ".png"}),
+                )
+            except PathGuardError as exc:
+                raise TranscribeValidationError(str(exc)) from exc
             dest.parent.mkdir(parents=True, exist_ok=True)
             if dest.suffix.lower() == ".png":
                 img.save(dest, format="PNG", optimize=True)

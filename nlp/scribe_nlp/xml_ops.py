@@ -13,6 +13,8 @@ from typing import Any
 from xml.etree.ElementTree import ParseError
 
 from .config import get_config
+from .path_guard import PathGuardError, resolve_readable_file
+from .xml_safety import XmlSafetyError, reject_xml_dtd
 
 MAX_CHARS = 800_000
 MAX_NODES = 2_000
@@ -44,16 +46,18 @@ def _decode_text(params: dict[str, Any]) -> str:
         raw = bytes(params["bytes"])
     elif isinstance(params.get("base64"), str) and params["base64"].strip():
         try:
-            raw = base64.b64decode(params["base64"], validate=False)
+            raw = base64.b64decode(params["base64"], validate=True)
         except Exception as exc:  # noqa: BLE001
-            raise XmlOpsError(f"Invalid base64 XML payload: {exc}") from exc
+            raise XmlOpsError("Invalid base64 XML payload") from exc
     elif isinstance(params.get("sourcePath"), str) and params["sourcePath"].strip():
-        path = params["sourcePath"].strip()
         try:
+            path = resolve_readable_file(params["sourcePath"])
             with open(path, "rb") as handle:
                 raw = handle.read(MAX_INPUT_BYTES + 1)
+        except PathGuardError as exc:
+            raise XmlOpsError(str(exc)) from exc
         except OSError as exc:
-            raise XmlOpsError(f"Cannot read XML path: {exc}") from exc
+            raise XmlOpsError("Cannot read XML path") from exc
 
     if raw is None:
         raise XmlOpsError("Provide text, base64, bytes, or sourcePath")
@@ -139,9 +143,10 @@ def xml_text_to_tiptap_doc(text: str) -> dict[str, Any]:
 
     nodes: list[dict[str, Any]] = []
     try:
+        reject_xml_dtd(source)
         root = ET.fromstring(source)
         _walk_element(root, 1, nodes)
-    except ParseError:
+    except (ParseError, XmlSafetyError):
         nodes = [_code_block(source)]
 
     if not nodes:
@@ -155,13 +160,14 @@ def inspect_xml(params: dict[str, Any]) -> dict[str, Any]:
     truncated = len(text) > MAX_CHARS
     probe = text if not truncated else text[:MAX_CHARS]
     try:
+        reject_xml_dtd(probe)
         root = ET.fromstring(probe)
         root_name = _local_name(root.tag)
         child_count = len(list(root))
         attr_count = len(root.attrib)
         ok_parse = True
         error = None
-    except ParseError as exc:
+    except (ParseError, XmlSafetyError) as exc:
         root_name = None
         child_count = 0
         attr_count = 0
@@ -185,8 +191,10 @@ def xml_to_tiptap(params: dict[str, Any]) -> dict[str, Any]:
     doc = xml_text_to_tiptap_doc(text)
     well_formed = True
     try:
-        ET.fromstring(text[:MAX_CHARS] if len(text) > MAX_CHARS else text)
-    except ParseError:
+        probe = text[:MAX_CHARS] if len(text) > MAX_CHARS else text
+        reject_xml_dtd(probe)
+        ET.fromstring(probe)
+    except (ParseError, XmlSafetyError):
         well_formed = False
     return {
         "ok": True,

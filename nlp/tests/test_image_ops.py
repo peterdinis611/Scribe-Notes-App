@@ -53,6 +53,8 @@ class ImageOpsTests(unittest.TestCase):
             self.skipTest("Pillow not patched")
         with self.assertRaises(ValueError):
             image_ops.inspect_image({"base64": ""})
+        with self.assertRaises(ValueError):
+            image_ops.inspect_image({"base64": "!!!!not-base64!!!!"})
 
 
 if __name__ == "__main__":

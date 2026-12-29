@@ -87,6 +87,15 @@ class FilesAiTests(unittest.TestCase):
         self.assertIn("Hello sandbox", _extract_docx_text(data))
         self.assertIn("Hello sandbox", extract_file_text("notes/demo.docx", data))
 
+    def test_extract_docx_rejects_zip_slip(self) -> None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as archive:
+            archive.writestr("word/document.xml", "<w:document/>")
+            archive.writestr("../escape.xml", "<x/>")
+        with self.assertRaises(ValueError) as ctx:
+            _extract_docx_text(buf.getvalue())
+        self.assertIn("unsafe path", str(ctx.exception))
+
     def test_files_answer_offline_raises(self) -> None:
         with patch("scribe_nlp.files_ai._client") as client_factory:
             client = MagicMock()

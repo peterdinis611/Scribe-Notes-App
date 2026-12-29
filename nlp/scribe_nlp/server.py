@@ -186,6 +186,20 @@ def handle_request(
     request_id = request.get("id")
     method = request.get("method")
     params = request.get("params") or {}
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": -32602, "message": "params must be an object"},
+        }
+    if not isinstance(method, str) or not method.strip():
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": -32600, "message": "Invalid request"},
+        }
 
     timer = timed_debug("rpc", method=method, id=request_id) if nlp_debug_enabled() else None
     if timer is not None:
@@ -212,6 +226,12 @@ def _handle_request_inner(
     progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     try:
+        if isinstance(method, str) and method.startswith("files_"):
+            from .files_ai import bind_files_api_token
+
+            bind_files_api_token(
+                str(params.get("filesApiToken") or params.get("files_api_token") or "") or None
+            )
         if method == "health":
             from .extras import extras_status
             from .onnx_embed import onnx_available
@@ -1331,48 +1351,91 @@ def _maybe_warmup_on_start() -> None:
         warmup_active_backend()
 
 
+MAX_RPC_LINE_BYTES = 8 * 1024 * 1024
+
+
+def _write_rpc(payload: dict[str, Any]) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def read_bounded_rpc_line(stream: Any, max_bytes: int = MAX_RPC_LINE_BYTES) -> str | None:
+    """Read one stdin line without buffering more than ``max_bytes`` + 1.
+
+    Returns None on EOF. Raises OverflowError when the line exceeds the cap
+    after draining the remainder so the next request stays aligned.
+    """
+    raw = stream.readline(max_bytes + 1)
+    if not raw:
+        return None
+    newline = "\n" if isinstance(raw, str) else b"\n"
+    overflow = len(raw) > max_bytes
+    if overflow:
+        while True:
+            extra = stream.readline(max_bytes + 1)
+            if not extra or extra.endswith(newline):
+                break
+        raise OverflowError("Request exceeds size limit")
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return raw
+
+
 def run_stdio_server() -> None:
     _maybe_warmup_on_start()
-    for line in sys.stdin:
+    stdin = getattr(sys.stdin, "buffer", sys.stdin)
+    while True:
+        try:
+            line = read_bounded_rpc_line(stdin)
+        except OverflowError:
+            _write_rpc(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32600, "message": "Request exceeds size limit"},
+                }
+            )
+            continue
+        if line is None:
+            break
         line = line.strip()
         if not line:
             continue
         try:
             request = json.loads(line)
         except json.JSONDecodeError as error:
-            response = {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": f"Parse error: {error}"},
-            }
-            sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            _write_rpc(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": f"Parse error: {error}"},
+                }
+            )
             continue
 
         if not isinstance(request, dict):
-            response = {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32600, "message": "Invalid request"},
-            }
-            sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            _write_rpc(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32600, "message": "Invalid request"},
+                }
+            )
             continue
 
         request_id = request.get("id")
 
         def _progress(params: dict[str, Any], _id: Any = request_id) -> None:
-            payload = {
-                "jsonrpc": "2.0",
-                "method": "nlp/chunk",
-                "params": {"id": _id, **params},
-            }
-            sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            _write_rpc(
+                {
+                    "jsonrpc": "2.0",
+                    "method": "nlp/chunk",
+                    "params": {"id": _id, **params},
+                }
+            )
 
         response = handle_request(request, progress=_progress)
-        sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        _write_rpc(response)
 
 
 def main() -> None:

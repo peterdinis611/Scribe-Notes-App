@@ -69,6 +69,17 @@ def _env_str(name: str, default: str = "") -> str:
     return os.environ.get(name, "").strip() or default
 
 
+def _safe_files_api_url(raw: str) -> str:
+    """Keep Files API traffic on loopback even if config/env is attacker-controlled."""
+    fallback = "http://127.0.0.1:8787"
+    try:
+        from .storage_fs import StorageFsError, normalize_files_api_url
+
+        return normalize_files_api_url(raw, fallback=fallback)
+    except Exception:
+        return fallback
+
+
 @dataclass(frozen=True)
 class RpcLimits:
     max_text_chars: int = 120_000
@@ -282,12 +293,17 @@ def _apply_env(cfg: NlpConfig) -> NlpConfig:
             "SCRIBE_NLP_FILES_SCAN_LIMIT", cfg.files.scan_limit_default, minimum=10, maximum=5_000
         ),
         hybrid_alpha=_env_float(
-            "SCRIBE_NLP_HYBRID_ALPHA", cfg.files.hybrid_alpha, minimum=0.0, maximum=1.0
+            "SCRIBE_NLP_HYBRID_ALPHA",
+            cfg.files.hybrid_alpha,
+            minimum=0.0,
+            maximum=1.0,
         ),
         ann_min_chunks=_env_int(
             "SCRIBE_NLP_ANN_MIN_CHUNKS", cfg.files.ann_min_chunks, minimum=1, maximum=10_000
         ),
-        files_api_base_url=_env_str("SCRIBE_FILES_API_URL", cfg.files.files_api_base_url),
+        files_api_base_url=_safe_files_api_url(
+            _env_str("SCRIBE_FILES_API_URL", cfg.files.files_api_base_url)
+        ),
     )
     code = replace(
         cfg.code,

@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from .config import get_config
+from .path_guard import PathGuardError, resolve_readable_file
 
 
 def _max_source_bytes() -> int:
@@ -122,15 +123,18 @@ def _decode_text(params: dict[str, Any]) -> str:
         raw = bytes(params["bytes"])
     elif isinstance(params.get("base64"), str) and params["base64"].strip():
         try:
-            raw = base64.b64decode(params["base64"], validate=False)
+            raw = base64.b64decode(params["base64"], validate=True)
         except Exception as exc:  # noqa: BLE001
-            raise CodeOpsError(f"Invalid base64: {exc}") from exc
+            raise CodeOpsError("Invalid base64") from exc
     elif isinstance(params.get("sourcePath"), str) and params["sourcePath"].strip():
         try:
-            with open(params["sourcePath"].strip(), "rb") as handle:
+            path = resolve_readable_file(params["sourcePath"])
+            with open(path, "rb") as handle:
                 raw = handle.read(_max_source_bytes() + 1)
+        except PathGuardError as exc:
+            raise CodeOpsError(str(exc)) from exc
         except OSError as exc:
-            raise CodeOpsError(f"Cannot read path: {exc}") from exc
+            raise CodeOpsError("Cannot read path") from exc
     if raw is None:
         raise CodeOpsError("Provide text, base64, bytes, or sourcePath")
     limit = _max_source_bytes()

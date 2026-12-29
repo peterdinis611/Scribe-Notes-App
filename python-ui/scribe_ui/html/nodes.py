@@ -9,8 +9,12 @@ Child = Union["Tag", str, None]
 Attrs = Mapping[str, Any]
 
 
+class SafeHtml(str):
+    """Markup that has already been escaped or is explicitly trusted."""
+
+
 def text(value: Any) -> str:
-    return escape(str(value), quote=False)
+    return SafeHtml(escape(str(value), quote=False))
 
 
 def attr(name: str, value: Any | None) -> str:
@@ -53,7 +57,9 @@ def _render_child(child: Child) -> str:
         return ""
     if isinstance(child, Tag):
         return child.render()
-    return str(child)
+    if isinstance(child, SafeHtml):
+        return str(child)
+    return escape(str(child), quote=False)
 
 
 def el(name: str, *children: Child, void: bool = False, **attrs: Any) -> Tag:
@@ -81,7 +87,7 @@ def fragment(*children: Child) -> str:
 
 def raw(html: str) -> str:
     """Insert trusted HTML without escaping (use sparingly)."""
-    return html
+    return SafeHtml(html)
 
 
 def join(parts: Iterable[Child]) -> str:

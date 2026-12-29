@@ -1551,7 +1551,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_list(path, recursive, base_url)
+        sidecar.files_list(path, recursive, base_url, None)
     }
 
     pub fn files_read_text(
@@ -1562,7 +1562,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_read_text(path, base_url)
+        sidecar.files_read_text(path, base_url, None)
     }
 
     pub fn files_search(
@@ -1582,6 +1582,7 @@ impl ScribeStore {
             glob,
             limit.unwrap_or(40).clamp(1, 100),
             base_url,
+            None,
         )
     }
 
@@ -1594,7 +1595,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_summarize(path, limit.unwrap_or(8).clamp(1, 20), base_url)
+        sidecar.files_summarize(path, limit.unwrap_or(8).clamp(1, 20), base_url, None)
     }
 
     pub fn files_answer(
@@ -1612,6 +1613,7 @@ impl ScribeStore {
             path,
             limit.unwrap_or(6).clamp(1, 12),
             base_url,
+            None,
         )
     }
 
@@ -1630,6 +1632,7 @@ impl ScribeStore {
             limit_files.unwrap_or(40).clamp(1, 80),
             force,
             base_url,
+            None,
         )
     }
 
@@ -1646,6 +1649,7 @@ impl ScribeStore {
             path,
             scan_limit.unwrap_or(1_000).clamp(1, 5_000),
             base_url,
+            None,
         )
     }
 
@@ -1664,6 +1668,7 @@ impl ScribeStore {
             scope,
             limit.unwrap_or(5).clamp(1, 20),
             base_url,
+            None,
         )
     }
 
@@ -1675,7 +1680,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_index_clear(path, base_url)
+        sidecar.files_index_clear(path, base_url, None)
     }
 
     pub fn analyze_revision_diff(

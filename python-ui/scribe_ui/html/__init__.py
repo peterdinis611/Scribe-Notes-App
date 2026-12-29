@@ -19,7 +19,7 @@ from .components import (
     sui_panel,
 )
 from .document import chrome_css, wrap_document
-from .nodes import Tag, attr, el, fragment, raw, text
+from .nodes import SafeHtml, Tag, attr, el, fragment, raw, text
 from .surfaces import (
     SURFACE_IDS,
     render_about,
@@ -32,6 +32,7 @@ from .surfaces import (
 
 __all__ = [
     "SURFACE_IDS",
+    "SafeHtml",
     "Tag",
     "attr",
     "chrome_css",

@@ -59,6 +59,36 @@ class StorageFsClientUnitTests(unittest.TestCase):
         self.assertEqual(args.args[1], "/v1/fs/write-text")
         self.assertEqual(args.kwargs["body"]["overwrite"], True)
 
+    def test_rejects_remote_base_url(self) -> None:
+        with self.assertRaises(StorageFsError):
+            StorageFsClient("http://example.com:8787")
+
+    def test_rejects_credentials_in_url(self) -> None:
+        with self.assertRaises(StorageFsError):
+            StorageFsClient("http://user:pass@127.0.0.1:8787")
+
+    def test_sends_bearer_token(self) -> None:
+        client = StorageFsClient("http://127.0.0.1:8787", token="tok-123")
+        captured: dict[str, str] = {}
+
+        class FakeResp:
+            def read(self, _n: int = -1) -> bytes:
+                return b'{"ok":true}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+        def fake_open(req, timeout=None):
+            captured["auth"] = req.headers.get("Authorization") or req.get_header("Authorization")
+            return FakeResp()
+
+        with patch.object(client._opener, "open", side_effect=fake_open):
+            client.health()
+        self.assertEqual(captured["auth"], "Bearer tok-123")
+
     def test_http_error_raises(self) -> None:
         client = StorageFsClient()
 
@@ -79,10 +109,10 @@ class StorageFsClientUnitTests(unittest.TestCase):
                 hdrs=None,  # type: ignore[arg-type]
                 fp=None,
             )
-            err.read = lambda: json.dumps({"error": "NotFound: missing"}).encode()  # type: ignore[method-assign]
+            err.read = lambda _n=-1: json.dumps({"error": "NotFound: missing"}).encode()  # type: ignore[method-assign]
             raise err
 
-        with patch("urllib.request.urlopen", side_effect=boom):
+        with patch.object(client._opener, "open", side_effect=boom):
             with self.assertRaises(StorageFsError) as ctx:
                 client.stat("nope")
         self.assertIn("NotFound", str(ctx.exception))
