@@ -21258,3 +21258,140 @@ html.theme-transition .editor-status-bar {
 .dark .insert-preview-footnote {
   color: #e0b15a;
 }
+
+/* —— Image format converter —— */
+.image-convert-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 86%, #e7efe4) 0%, var(--color-background) 44%);
+}
+
+.image-convert-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.image-convert-sheet {
+  display: grid;
+  gap: 14px;
+}
+
+.image-convert-toolbar,
+.image-convert-folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.image-convert-toolbar span,
+.image-convert-folder em {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-style: normal;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-empty {
+  margin: 0;
+  padding: 18px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px 3px 10px 3px;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.image-convert-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px 2px 8px 2px;
+  background: color-mix(in srgb, var(--color-canvas) 90%, #eef4ea);
+}
+
+.image-convert-list strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.image-convert-remove {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+}
+
+.image-convert-targets {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.image-convert-targets legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-targets div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.image-convert-targets button {
+  min-width: 58px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.image-convert-targets button.is-active {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.image-convert-insert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.dark .image-convert-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 82%, #1d261c) 0%, var(--color-background) 46%);
+}
+
+.dark .image-convert-list li {
+  background: color-mix(in srgb, var(--color-canvas) 88%, #243026);
+}

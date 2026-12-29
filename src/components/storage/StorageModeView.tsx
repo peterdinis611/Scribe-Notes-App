@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Box,
   FileImage,
+  FileOutput,
   FileQuestion,
   Film,
   FolderOpen,
@@ -44,6 +45,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { setActiveDocumentId } from '@/store/documentsSlice'
 import { StorageLocalApiPanel } from '@/components/storage/StorageLocalApiPanel'
 import { promptInput } from '@/lib/input-dialog'
+import { openImageConvertDialog } from '@/lib/image-convert-dialog'
 import { confirm } from '@tauri-apps/plugin-dialog'
 
 type AssetFilter = 'all' | 'orphans' | (typeof LIBRARY_ASSET_KIND_FILTERS)[number]
@@ -246,17 +248,39 @@ export function StorageModeView() {
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {selected.size > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={busy}
-              onClick={() => void deletePaths([...selected])}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('storageMode.deleteSelected', { count: selected.size })}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => {
+                  const imagePaths = assets
+                    .filter((asset) => selected.has(asset.path) && (asset.kind === 'image' || asset.kind === 'svg'))
+                    .map((asset) => asset.path)
+                  if (imagePaths.length === 0) {
+                    toast.error(t('storageMode.convertNone'))
+                    return
+                  }
+                  openImageConvertDialog(imagePaths)
+                }}
+              >
+                <FileOutput className="h-3.5 w-3.5" />
+                {t('storageMode.convertSelected')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => void deletePaths([...selected])}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('storageMode.deleteSelected', { count: selected.size })}
+              </Button>
+            </>
           ) : null}
           {filter === 'orphans' && orphanCount > 0 ? (
             <Button

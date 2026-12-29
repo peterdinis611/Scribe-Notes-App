@@ -10,6 +10,7 @@ import {
   Crop,
   Download,
   Eraser,
+  FileImage,
   Expand,
   ImageIcon,
   Link2,
@@ -47,6 +48,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { saveDocumentOcr } from '@/lib/db/api'
 import { openOcrCaptureNote } from '@/lib/capture/ocr-note'
 import { scheduleNlpDocumentIndex } from '@/lib/nlp/auto-index'
+import { openImageConvertDialog } from '@/lib/image-convert-dialog'
 
 const MIN_WIDTH = 120
 const DEFAULT_WIDTH = '480px'
@@ -434,6 +436,19 @@ export function ImageBlock({
               </ToolbarBtn>
               <ToolbarBtn onClick={() => void handleDownload()} title={t('image.download')} disabled={busy}>
                 <Download className="h-3.5 w-3.5" />
+              </ToolbarBtn>
+              <ToolbarBtn
+                onClick={() => {
+                  if (!rawSrc || rawSrc.startsWith('data:') || /^https?:/i.test(rawSrc)) {
+                    toast.error(t('imageConvert.localOnly'))
+                    return
+                  }
+                  openImageConvertDialog([rawSrc])
+                }}
+                title={t('image.convert')}
+                disabled={busy}
+              >
+                <FileImage className="h-3.5 w-3.5" />
               </ToolbarBtn>
               <ToolbarBtn
                 active={showAlt}

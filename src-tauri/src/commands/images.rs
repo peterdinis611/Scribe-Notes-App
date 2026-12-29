@@ -770,6 +770,153 @@ pub fn delete_library_asset_folder(
     Ok(deleted)
 }
 
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertedImageFile {
+    pub source_path: String,
+    pub output_path: String,
+    pub file_name: String,
+    pub extension: String,
+    pub byte_size: u64,
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertImagesResult {
+    pub converted: Vec<ConvertedImageFile>,
+    pub failed: Vec<ConvertImageFailure>,
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertImageFailure {
+    pub source_path: String,
+    pub error: String,
+}
+
+fn sanitize_stem(name: &str) -> String {
+    let stem = Path::new(name)
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("image");
+    let cleaned: String = stem
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' || ch == ' ' {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_matches('-');
+    if trimmed.is_empty() {
+        "image".into()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn unique_output_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
+    let mut candidate = dir.join(format!("{stem}.{ext}"));
+    let mut index = 2u32;
+    while candidate.exists() {
+        candidate = dir.join(format!("{stem}-{index}.{ext}"));
+        index += 1;
+    }
+    candidate
+}
+
+fn decode_convert_source(bytes: Vec<u8>, path: &Path) -> Result<Vec<u8>, String> {
+    let ext = extension_of(path);
+    if ext == "heic" || ext == "heif" || looks_like_heic(&bytes) {
+        convert_heic_bytes_to_jpeg(&bytes)
+    } else {
+        Ok(bytes)
+    }
+}
+
+/// Convert granted raster images to PNG / JPEG / WebP / GIF / BMP and write them into a granted folder.
+#[tauri::command]
+pub fn convert_image_files(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    gate: State<'_, PathAccessGate>,
+    paths: Vec<String>,
+    target_format: String,
+    output_dir: String,
+) -> Result<ConvertImagesResult, String> {
+    if paths.is_empty() {
+        return Err("Vyberte aspoň jeden obrázok.".into());
+    }
+    let conn = state.conn.lock().map_err(|e| e.to_string())?;
+    let output = gate.validate_read(&app, &conn, Path::new(&output_dir))?;
+    if !output.is_dir() {
+        return Err("Cieľ musí byť priečinok.".into());
+    }
+
+    let mut converted = Vec::new();
+    let mut failed = Vec::new();
+    for raw in paths {
+        let source_path = raw.trim().to_string();
+        if source_path.is_empty() {
+            continue;
+        }
+        match convert_one_image(&app, &conn, &gate, &source_path, &target_format, &output) {
+            Ok(file) => converted.push(file),
+            Err(error) => failed.push(ConvertImageFailure { source_path, error }),
+        }
+    }
+    if converted.is_empty() {
+        return Err(failed
+            .first()
+            .map(|item| item.error.clone())
+            .unwrap_or_else(|| "Žiadny obrázok sa nepodarilo skonvertovať.".into()));
+    }
+    Ok(ConvertImagesResult { converted, failed })
+}
+
+fn convert_one_image(
+    app: &AppHandle,
+    conn: &rusqlite::Connection,
+    gate: &PathAccessGate,
+    source_path: &str,
+    target_format: &str,
+    output_dir: &Path,
+) -> Result<ConvertedImageFile, String> {
+    let validated = gate.validate_read(app, conn, Path::new(source_path))?;
+    if !validated.is_file() {
+        return Err("Súbor obrázka sa nenašiel.".into());
+    }
+    if !is_photo_path(&validated) {
+        return Err("Tento súbor nie je podporovaný obrázok.".into());
+    }
+    let bytes = std::fs::read(&validated).map_err(|e| format!("Obrázok sa nepodarilo načítať: {e}"))?;
+    let decoded = decode_convert_source(bytes, &validated)?;
+    let converted = convert_image_bytes(&decoded, target_format)?;
+    let stem = sanitize_stem(
+        validated
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("image"),
+    );
+    let out_path = unique_output_path(output_dir, &stem, &converted.extension);
+    std::fs::write(&out_path, &converted.bytes)
+        .map_err(|e| format!("Skonvertovaný súbor sa nepodarilo uložiť: {e}"))?;
+    gate.grant_from_picker(&out_path);
+    Ok(ConvertedImageFile {
+        source_path: source_path.to_string(),
+        output_path: out_path.to_string_lossy().into_owned(),
+        file_name: out_path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("image")
+            .to_string(),
+        extension: converted.extension,
+        byte_size: converted.bytes.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{is_photo_path, is_safe_document_id, looks_like_heic};

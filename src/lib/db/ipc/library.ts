@@ -396,6 +396,30 @@ export const pickDocumentImagePaths = (options?: { multiple?: boolean; media?: b
 export const expandDroppedImagePaths = (paths: string[]) =>
   invoke<string[]>('expand_dropped_image_paths', { paths })
 
+export type ConvertedImageFile = {
+  sourcePath: string
+  outputPath: string
+  fileName: string
+  extension: string
+  byteSize: number
+}
+
+export type ConvertImagesResult = {
+  converted: ConvertedImageFile[]
+  failed: Array<{ sourcePath: string; error: string }>
+}
+
+export const convertImageFiles = (
+  paths: string[],
+  targetFormat: string,
+  outputDir: string,
+) =>
+  invoke<ConvertImagesResult>('convert_image_files', {
+    paths,
+    targetFormat,
+    outputDir,
+  })
+
 /** Edge flood-fill background removal → new PNG path under the document assets. */
 export const removeImageBackground = (
   documentId: string,

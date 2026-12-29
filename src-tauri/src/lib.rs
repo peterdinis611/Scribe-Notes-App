@@ -728,6 +728,7 @@ pub fn run() {
             commands::images::pick_document_image_paths,
             commands::images::expand_dropped_image_paths,
             commands::images::remove_image_background,
+            commands::images::convert_image_files,
             commands::images::list_library_assets,
             commands::images::delete_library_asset,
             commands::images::delete_library_asset_folder,

@@ -62,6 +62,7 @@ import {
 import { setTemplatePickerOpen } from '@/store/settingsSlice'
 import { setSaveCustomTemplateDialog } from '@/store/templatesSlice'
 import { ShareDocumentDialog } from '@/components/export/ShareDocumentDialog'
+import { openImageConvertDialog } from '@/lib/image-convert-dialog'
 
 const PdfPreviewDialog = lazy(() =>
   import('@/components/export/PdfPreviewDialog').then((module) => ({
@@ -594,6 +595,7 @@ function EditorChrome() {
             onImport={() => void handleImport()}
             onImportFolder={() => void handleImportFolder()}
             onImportPdfHighlights={() => void handleImportPdfHighlights()}
+            onConvertImages={() => openImageConvertDialog()}
             onPluginImport={(id) => void handlePluginImport(id)}
             onRevealFile={() => void handleRevealFile()}
             onPdfPreview={

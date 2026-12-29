@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { listen } from '@tauri-apps/api/event'
 import { AppFileDropOverlay } from '@/components/AppFileDropOverlay'
 import { InsertPreviewDialogHost } from '@/components/editor/InsertPreviewDialogHost'
+import { ImageConvertDialogHost } from '@/components/images/ImageConvertDialogHost'
+import { addImageConvertPaths, isImageConvertDialogOpen } from '@/lib/image-convert-dialog'
 import { DndRoot } from '@/components/dnd/DndRoot'
 import { RouteViewTransition } from '@/components/RouteViewTransition'
 import { SuspenseFallback } from '@/components/ui/spinner'
@@ -147,6 +149,10 @@ export function AppLayout() {
   const insertDroppedImages = useCallback(
     async (paths: string[]) => {
       if (paths.length === 0) return
+      if (isImageConvertDialogOpen()) {
+        addImageConvertPaths(paths)
+        return
+      }
       let documentId = activeDocument?.id ?? null
       if (!documentId) {
         const created = await createDocument({
@@ -393,6 +399,7 @@ export function AppLayout() {
         count={fileDrop.hoverCount}
       />
       <InsertPreviewDialogHost />
+      <ImageConvertDialogHost />
       <VoiceQuickNoteDialog open={voiceNoteOpen} onClose={() => setVoiceNoteOpen(false)} />
       <ToastHost />
     </div>

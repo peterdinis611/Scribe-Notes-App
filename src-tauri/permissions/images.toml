@@ -24,6 +24,11 @@ description = "Allow pick_document_image_paths"
 commands.allow = ["pick_document_image_paths"]
 
 [[permission]]
+identifier = "allow-convert-image-files"
+description = "Allow convert_image_files"
+commands.allow = ["convert_image_files"]
+
+[[permission]]
 identifier = "allow-remove-image-background"
 description = "Allow remove_image_background"
 commands.allow = ["remove_image_background"]
@@ -47,6 +52,7 @@ permissions = [
   "allow-expand-dropped-image-paths",
   "allow-list-library-assets",
   "allow-pick-document-image-paths",
+  "allow-convert-image-files",
   "allow-remove-image-background",
   "allow-save-document-image",
   "allow-save-document-image-from-path",
