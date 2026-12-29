@@ -154,8 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Required platforms. Soft macOS jobs below — hosted arm64 often cancels
-        # waiting for a runner and was marking the whole CI suite cancelled.
+        # Required platforms. macOS compile/test stays in the Build workflow.
         os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@v4
@@ -187,24 +186,6 @@ jobs:
       - name: Cargo test (workspace + app)
         run: cargo test --workspace --locked
 
-  # Optional macOS smoke test (macos-15). Soft: capacity cancellations must not
-  # fail the whole CI suite. Hard macOS release gate remains in Build.
-  rust-macos:
-    name: Rust (macos-15)
-    runs-on: macos-15
-    timeout-minutes: 60
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            . -> target
-            src-tauri -> target
-          prefix-key: rust-macos-15
-
-      - name: Cargo test (workspace + app)
-        run: cargo test --workspace --locked
+  # macOS Rust tests stay out of CI: hosted macos-15 often sits queued until
+  # GitHub cancels the job after ~15m, and a cancelled job still marks the
+  # workflow failed even with continue-on-error. The hard macOS gate is Build.
