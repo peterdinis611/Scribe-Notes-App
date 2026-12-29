@@ -23,6 +23,23 @@ use crate::nlp::{
     normalize_rewrite_mode, parse_document_analysis, parse_rewrite_result, ChatTurn,
     NlpDocumentAnalysis, NlpRewriteResult, NlpSidecar,
 };
+use crate::storage_fs_api::StorageFsServerState;
+
+fn files_api_token(files: &StorageFsServerState) -> Option<String> {
+    files.current_token()
+}
+
+fn files_api_url(files: &StorageFsServerState) -> Option<String> {
+    files.current_url()
+}
+
+/// Webview-supplied Files API URLs are ignored; Rust injects the live loopback endpoint.
+fn files_api_target(
+    files: &StorageFsServerState,
+    _client_url: Option<&str>,
+) -> (Option<String>, Option<String>) {
+    (files_api_url(files), files_api_token(files))
+}
 
 fn now_ts() -> i64 {
     Utc::now().timestamp()
@@ -2115,6 +2132,7 @@ pub struct NlpFilesListInput {
 pub fn nlp_files_list(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesListInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2123,10 +2141,12 @@ pub fn nlp_files_list(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
     sidecar.files_list(
         input.path.as_deref().unwrap_or(""),
         input.recursive.unwrap_or(false),
-        input.base_url.as_deref(),
+        base_url.as_deref(),
+        token.as_deref(),
     )
 }
 
@@ -2141,6 +2161,7 @@ pub struct NlpFilesReadTextInput {
 pub fn nlp_files_read_text(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesReadTextInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2149,7 +2170,8 @@ pub fn nlp_files_read_text(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
-    sidecar.files_read_text(input.path.trim(), input.base_url.as_deref())
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
+    sidecar.files_read_text(input.path.trim(), base_url.as_deref(), token.as_deref())
 }
 
 #[derive(Debug, Deserialize)]
@@ -2166,6 +2188,7 @@ pub struct NlpFilesSearchInput {
 pub fn nlp_files_search(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesSearchInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2174,12 +2197,14 @@ pub fn nlp_files_search(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
     sidecar.files_search(
         input.query.trim(),
         input.path.as_deref(),
         input.glob.as_deref(),
         input.limit.unwrap_or(40).clamp(1, 100),
-        input.base_url.as_deref(),
+        base_url.as_deref(),
+        token.as_deref(),
     )
 }
 
@@ -2195,6 +2220,7 @@ pub struct NlpFilesSummarizeInput {
 pub fn nlp_files_summarize(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesSummarizeInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2203,10 +2229,12 @@ pub fn nlp_files_summarize(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
     sidecar.files_summarize(
         input.path.trim(),
         input.limit.unwrap_or(8).clamp(1, 20),
-        input.base_url.as_deref(),
+        base_url.as_deref(),
+        token.as_deref(),
     )
 }
 
@@ -2223,6 +2251,7 @@ pub struct NlpFilesAnswerInput {
 pub fn nlp_files_answer(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesAnswerInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2231,11 +2260,13 @@ pub fn nlp_files_answer(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
     sidecar.files_answer(
         input.question.trim(),
         input.path.as_deref(),
         input.limit.unwrap_or(6).clamp(1, 12),
-        input.base_url.as_deref(),
+        base_url.as_deref(),
+        token.as_deref(),
     )
 }
 
@@ -2252,6 +2283,7 @@ pub struct NlpFilesIndexInput {
 pub fn nlp_files_index(
     state: State<'_, DbState>,
     sidecar: State<'_, NlpSidecar>,
+    files: State<'_, StorageFsServerState>,
     input: NlpFilesIndexInput,
 ) -> Result<serde_json::Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -2260,11 +2292,13 @@ pub fn nlp_files_index(
     }
     let _ = sync_sidecar_backend(&sidecar, &conn);
     drop(conn);
+    let (base_url, token) = files_api_target(&files, input.base_url.as_deref());
     sidecar.files_index(
         input.path.as_deref().unwrap_or(""),
         input.limit_files.unwrap_or(40).clamp(1, 80),
         input.force.unwrap_or(false),
-        input.base_url.as_deref(),
+        base_url.as_deref(),
+        token.as_deref(),
     )
 }
 
@@ -4077,7 +4111,7 @@ pub fn nlp_render_ui_surface(
     }
     let mut params = json!({
         "surface": input.surface,
-        "version": input.version.unwrap_or_else(|| "5.5.1".into()),
+        "version": input.version.unwrap_or_else(|| "5.5.2".into()),
     });
     if let Some(strings) = input.strings {
         params["strings"] = json!(strings);

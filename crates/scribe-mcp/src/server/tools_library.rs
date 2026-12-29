@@ -879,4 +879,14 @@ impl ScribeMcp {
         let settings = scribe_toast::toast_settings_from_json(&params.raw)?;
         Ok(tools::json(&settings))
     }
+
+    #[tool(
+        description = "Evaluate a math expression via scribe-math (compile + evaluate). Same engine as the editor / CLI. No DB."
+    )]
+    fn evaluate_math(
+        &self,
+        Parameters(params): Parameters<tools::EvaluateMathParams>,
+    ) -> Result<String, String> {
+        Ok(tools::json(&scribe_math::evaluate(&params.expression)))
+    }
 }

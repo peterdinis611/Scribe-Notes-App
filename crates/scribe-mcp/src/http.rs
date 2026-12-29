@@ -60,6 +60,17 @@ fn http_token() -> Option<Arc<str>> {
         .map(Arc::from)
 }
 
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let max = a.len().max(b.len());
+    for i in 0..max {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        diff |= (x ^ y) as usize;
+    }
+    diff == 0
+}
+
 fn is_loopback(addr: &SocketAddr) -> bool {
     match addr {
         SocketAddr::V4(v4) => v4.ip().is_loopback(),
@@ -80,10 +91,8 @@ async fn require_bearer(
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    let ok = header == expected.as_ref()
-        || header
-            .strip_prefix("Bearer ")
-            .is_some_and(|t| t == expected.as_ref());
+    let presented = header.strip_prefix("Bearer ").unwrap_or(header);
+    let ok = constant_time_eq(presented.as_bytes(), expected.as_bytes());
     if !ok {
         return (
             StatusCode::UNAUTHORIZED,

@@ -26,7 +26,7 @@ pub fn odt_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 }
 
 fn odt_content_xml_to_tiptap(xml: &str) -> Result<String, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut nodes: Vec<Value> = Vec::new();
     let mut text = String::new();
     let mut in_text = false;
@@ -151,7 +151,7 @@ pub fn ods_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 }
 
 fn ods_content_xml_to_tiptap(xml: &str) -> Result<String, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut nodes: Vec<Value> = Vec::new();
     let mut tables: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let mut table_name = String::new();
@@ -555,7 +555,7 @@ pub fn epub_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 }
 
 fn container_rootfile(xml: &str) -> Option<String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml).ok()?;
     loop {
         match read_event(&mut reader, "container.xml").ok()? {
             Event::Start(tag) | Event::Empty(tag) => {
@@ -586,7 +586,9 @@ fn join_path(base: &str, href: &str) -> String {
 }
 
 fn parse_opf_spine(opf: &str) -> Vec<String> {
-    let mut reader = new_reader(opf);
+    let Ok(mut reader) = new_reader(opf) else {
+        return Vec::new();
+    };
     let mut manifest: std::collections::HashMap<String, String> = std::collections::HashMap::new();
     let mut spine_ids: Vec<String> = Vec::new();
     let mut in_manifest = false;
@@ -681,7 +683,9 @@ pub fn pptx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 }
 
 fn extract_pptx_texts(xml: &str) -> Vec<String> {
-    let mut reader = new_reader(xml);
+    let Ok(mut reader) = new_reader(xml) else {
+        return Vec::new();
+    };
     let mut texts = Vec::new();
     let mut current = String::new();
     let mut in_t = false;
@@ -714,7 +718,7 @@ pub fn opml_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 }
 
 pub fn opml_text_to_tiptap(xml: &str) -> Result<String, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut nodes: Vec<Value> = Vec::new();
     let mut depth: i64 = 0;
 
@@ -1088,7 +1092,11 @@ fn decode_utf8(bytes: &[u8]) -> Result<String, String> {
     } else {
         bytes
     };
-    String::from_utf8(trimmed.to_vec()).map_err(|_| "file must be UTF-8".to_string())
+    let probe = &trimmed[..trimmed.len().min(8 * 1024)];
+    if probe.contains(&0) {
+        return Err("File looks binary — not imported as text".into());
+    }
+    Ok(crate::decode_bytes(trimmed))
 }
 
 fn decode_utf8_lossy(bytes: &[u8]) -> String {
@@ -1100,10 +1108,11 @@ fn decode_utf8_lossy(bytes: &[u8]) -> String {
     String::from_utf8_lossy(trimmed).into_owned()
 }
 
-fn new_reader(xml: &str) -> Reader<&[u8]> {
+fn new_reader(xml: &str) -> Result<Reader<&[u8]>, String> {
+    crate::xml_safety::reject_xml_dtd(xml)?;
     let mut reader = Reader::from_str(xml);
     reader.config_mut().check_end_names = false;
-    reader
+    Ok(reader)
 }
 
 fn read_event<'a>(reader: &mut Reader<&'a [u8]>, part: &str) -> Result<Event<'a>, String> {

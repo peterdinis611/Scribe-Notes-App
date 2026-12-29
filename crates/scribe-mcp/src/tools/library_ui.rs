@@ -176,3 +176,10 @@ pub struct NormalizeToastSettingsParams {
     /// Raw JSON object (partial toast settings OK).
     pub raw: String,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluateMathParams {
+    /// Expression or multi-line script (same contract as the editor / scribe-math).
+    pub expression: String,
+}

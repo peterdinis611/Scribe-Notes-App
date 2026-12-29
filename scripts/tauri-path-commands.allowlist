@@ -16,6 +16,8 @@ commands::import_export::cleanup_temp_import_file
 commands::import_export::import_file
 # Folder drop expansion — PathAccessGate grant + validate_read before walk.
 commands::import_export::expand_import_paths
+# Drop / already-granted insert path — PathAccessGate::validate_read before decode.
+commands::import_export::convert_text_file_to_tiptap
 
 # OCR — must validate via PathAccessGate (documents/temp/granted).
 commands::ocr::extract_image_ocr
@@ -36,6 +38,15 @@ commands::images::delete_library_asset
 
 # Remove background — PathAccessGate (temp/read) + write under documents/assets.
 commands::images::remove_image_background
+
+# Drop grant + validate_read, then copy into documents/assets.
+commands::images::save_document_image_from_path
+
+# Drop grant + folder expand to photo paths for page insert.
+commands::images::expand_dropped_image_paths
+
+# Convert granted rasters into a granted output folder.
+commands::images::convert_image_files
 
 # Basename helpers only (no FS I/O).
 commands::ui::import_title_from_path_ui

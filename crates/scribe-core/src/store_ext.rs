@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
@@ -1550,7 +1551,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_list(path, recursive, base_url)
+        sidecar.files_list(path, recursive, base_url, None)
     }
 
     pub fn files_read_text(
@@ -1561,7 +1562,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_read_text(path, base_url)
+        sidecar.files_read_text(path, base_url, None)
     }
 
     pub fn files_search(
@@ -1581,6 +1582,7 @@ impl ScribeStore {
             glob,
             limit.unwrap_or(40).clamp(1, 100),
             base_url,
+            None,
         )
     }
 
@@ -1593,7 +1595,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_summarize(path, limit.unwrap_or(8).clamp(1, 20), base_url)
+        sidecar.files_summarize(path, limit.unwrap_or(8).clamp(1, 20), base_url, None)
     }
 
     pub fn files_answer(
@@ -1611,6 +1613,7 @@ impl ScribeStore {
             path,
             limit.unwrap_or(6).clamp(1, 12),
             base_url,
+            None,
         )
     }
 
@@ -1629,6 +1632,7 @@ impl ScribeStore {
             limit_files.unwrap_or(40).clamp(1, 80),
             force,
             base_url,
+            None,
         )
     }
 
@@ -1645,6 +1649,7 @@ impl ScribeStore {
             path,
             scan_limit.unwrap_or(1_000).clamp(1, 5_000),
             base_url,
+            None,
         )
     }
 
@@ -1663,6 +1668,7 @@ impl ScribeStore {
             scope,
             limit.unwrap_or(5).clamp(1, 20),
             base_url,
+            None,
         )
     }
 
@@ -1674,7 +1680,7 @@ impl ScribeStore {
     ) -> Result<Value, String> {
         require_nlp(&self.db)?;
         sync_sidecar_backend(sidecar, &self.db)?;
-        sidecar.files_index_clear(path, base_url)
+        sidecar.files_index_clear(path, base_url, None)
     }
 
     pub fn analyze_revision_diff(
@@ -2482,7 +2488,7 @@ impl ScribeStore {
     }
 
     pub fn create_library(&self, name: &str, root_path: Option<&str>) -> Result<LibraryRecord, String> {
-        let name = name.trim();
+        let name: String = name.trim().nfc().collect();
         if name.is_empty() {
             return Err("name is required".to_string());
         }
@@ -2503,6 +2509,19 @@ impl ScribeStore {
             .to_string();
 
         self.run_writable(|db| {
+            let existing: Vec<String> = db
+                .prepare("SELECT name FROM libraries")
+                .and_then(|mut stmt| {
+                    stmt.query_map([], |row| row.get::<_, String>(0))?
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .unwrap_or_default();
+            if existing
+                .iter()
+                .any(|item| item.nfc().collect::<String>() == name)
+            {
+                return Err("library name already exists".into());
+            }
             let now = chrono::Utc::now().timestamp();
             let max_order: i32 = db
                 .query_row(
@@ -2520,7 +2539,7 @@ impl ScribeStore {
             .map_err(|e| e.to_string())?;
             Ok(LibraryRecord {
                 id,
-                name: name.to_string(),
+                name: name.clone(),
                 root_path: root,
                 created_at: now,
                 last_opened_at: now,

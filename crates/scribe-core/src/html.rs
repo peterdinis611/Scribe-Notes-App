@@ -152,8 +152,36 @@ fn render_node(node: &Value, out: &mut String) {
             }
             out.push_str("</figure>");
         }
+        Some("mathInline") => push_math_html(node, false, out),
+        Some("mathBlock") => push_math_html(node, true, out),
         // Unknown nodes keep their children so no content is lost.
         _ => render_children(node, out),
+    }
+}
+
+fn push_math_html(node: &Value, block: bool, out: &mut String) {
+    let expression = node
+        .pointer("/attrs/expression")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    let evaluation = scribe_math::evaluate(expression);
+    let result = match (&evaluation.ok, evaluation.result.as_deref()) {
+        (true, Some(value)) => format!(" = {value}"),
+        _ => String::new(),
+    };
+    if block {
+        out.push_str(
+            "<div class=\"math-block\" style=\"margin:12pt 0;text-align:center;font-family:ui-monospace,monospace;\">",
+        );
+        push_escaped(out, expression);
+        push_escaped(out, &result);
+        out.push_str("</div>");
+    } else {
+        out.push_str("<span class=\"math-inline\">");
+        push_escaped(out, expression);
+        push_escaped(out, &result);
+        out.push_str("</span>");
     }
 }
 
@@ -381,6 +409,23 @@ mod tests {
         assert!(html.contains(
             "<mark style=\"background:#fff3a3\"><span style=\"color:#ff0055;font-family:Fraunces\">tinted</span></mark>"
         ));
+    }
+
+    #[test]
+    fn renders_math_inline_and_block_via_scribe_math() {
+        let json = r#"{
+            "type": "doc",
+            "content": [
+                { "type": "paragraph", "content": [
+                    { "type": "mathInline", "attrs": { "expression": "2 + 3 * 4" } }
+                ] },
+                { "type": "mathBlock", "attrs": { "expression": "sqrt(9)" } }
+            ]
+        }"#;
+        let html = tiptap_to_html(json, "", false);
+        assert!(html.contains(r#"<span class="math-inline">2 + 3 * 4 = 14</span>"#));
+        assert!(html.contains("math-block"));
+        assert!(html.contains("sqrt(9) = 3"));
     }
 
     #[test]

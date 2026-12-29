@@ -384,6 +384,42 @@ export const saveDocumentImage = (
     dataBase64,
   })
 
+export const saveDocumentImageFromPath = (documentId: string, path: string) =>
+  invoke<string>('save_document_image_from_path', { documentId, path })
+
+export const pickDocumentImagePaths = (options?: { multiple?: boolean; media?: boolean }) =>
+  invoke<string[] | null>('pick_document_image_paths', {
+    multiple: options?.multiple ?? true,
+    media: options?.media ?? false,
+  })
+
+export const expandDroppedImagePaths = (paths: string[]) =>
+  invoke<string[]>('expand_dropped_image_paths', { paths })
+
+export type ConvertedImageFile = {
+  sourcePath: string
+  outputPath: string
+  fileName: string
+  extension: string
+  byteSize: number
+}
+
+export type ConvertImagesResult = {
+  converted: ConvertedImageFile[]
+  failed: Array<{ sourcePath: string; error: string }>
+}
+
+export const convertImageFiles = (
+  paths: string[],
+  targetFormat: string,
+  outputDir: string,
+) =>
+  invoke<ConvertImagesResult>('convert_image_files', {
+    paths,
+    targetFormat,
+    outputDir,
+  })
+
 /** Edge flood-fill background removal → new PNG path under the document assets. */
 export const removeImageBackground = (
   documentId: string,
@@ -413,6 +449,9 @@ export const listLibraryAssets = () => invoke<LibraryAsset[]>('list_library_asse
 
 export const deleteLibraryAsset = (path: string) =>
   invoke<void>('delete_library_asset', { path })
+
+export const deleteLibraryAssetFolder = (documentId: string) =>
+  invoke<number>('delete_library_asset_folder', { documentId })
 
 export interface CustomTemplateCategoryRow {
   id: string

@@ -67,6 +67,18 @@ export function getImageOnlyClipboardFiles(data: DataTransfer | null): File[] {
   return files
 }
 
+function padGrid(rows: string[][]): string[][] | null {
+  if (rows.length < 1) return null
+  if (rows.length === 1 && rows[0].length < 2) return null
+  const cols = Math.max(...rows.map((row) => row.length))
+  if (cols < 2) return null
+  return rows.map((row) => {
+    const next = [...row]
+    while (next.length < cols) next.push('')
+    return next
+  })
+}
+
 /** Parse Excel / Sheets / TSV clipboard into a rectangular grid. */
 export function parseTsvTable(text: string): string[][] | null {
   const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trimEnd()
@@ -77,17 +89,72 @@ export function parseTsvTable(text: string): string[][] | null {
     .map((line) => line.split('\t').map((cell) => cell.trim()))
     .filter((row) => row.some((cell) => cell.length > 0))
 
-  if (rows.length < 1) return null
-  if (rows.length === 1 && rows[0].length < 2) return null
+  return padGrid(rows)
+}
 
-  const cols = Math.max(...rows.map((row) => row.length))
-  if (cols < 2 && rows.length < 2) return null
+function splitCsvLine(line: string, delimiter: string): string[] {
+  const cells: string[] = []
+  let current = ''
+  let inQuotes = false
+  for (let index = 0; index < line.length; index += 1) {
+    const ch = line[index]
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[index + 1] === '"') {
+          current += '"'
+          index += 1
+        } else {
+          inQuotes = false
+        }
+      } else {
+        current += ch
+      }
+      continue
+    }
+    if (ch === '"') {
+      inQuotes = true
+      continue
+    }
+    if (ch === delimiter) {
+      cells.push(current.trim())
+      current = ''
+      continue
+    }
+    current += ch
+  }
+  cells.push(current.trim())
+  return cells
+}
 
-  return rows.map((row) => {
-    const next = [...row]
-    while (next.length < cols) next.push('')
-    return next
-  })
+function detectCsvDelimiter(lines: string[]): ',' | ';' | null {
+  const scores = { ',': 0, ';': 0 }
+  for (const line of lines.slice(0, 8)) {
+    scores[','] += (line.match(/,/g) ?? []).length
+    scores[';'] += (line.match(/;/g) ?? []).length
+  }
+  if (scores[','] === 0 && scores[';'] === 0) return null
+  return scores[';'] > scores[','] ? ';' : ','
+}
+
+/** Parse CSV clipboard text into a rectangular grid. Conservative so prose stays text. */
+export function parseCsvTable(text: string): string[][] | null {
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim()
+  if (!normalized || normalized.includes('\t')) return null
+  const lines = normalized.split('\n').filter((line) => line.trim().length > 0)
+  if (lines.length < 2) return null
+  const delimiter = detectCsvDelimiter(lines)
+  if (!delimiter) return null
+  if (lines.some((line) => !line.includes(delimiter))) return null
+
+  const rows = lines.map((line) => splitCsvLine(line, delimiter))
+  const cols = rows[0]?.length ?? 0
+  if (cols < 2) return null
+  if (rows.some((row) => row.length !== cols)) return null
+  return padGrid(rows)
+}
+
+export function parseClipboardTable(text: string): string[][] | null {
+  return parseTsvTable(text) ?? parseCsvTable(text)
 }
 
 function escapeHtml(value: string): string {
@@ -194,7 +261,7 @@ export const ClipboardPaste = Extension.create<ClipboardPasteOptions>({
               return true
             }
 
-            const grid = parseTsvTable(text)
+            const grid = parseClipboardTable(text)
             if (grid && this.editor) {
               event.preventDefault()
               this.editor.chain().focus().insertContent(tsvGridToTableHtml(grid)).run()

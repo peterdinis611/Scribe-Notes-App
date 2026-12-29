@@ -36,6 +36,8 @@ class VideoTranscribeValidationTests(unittest.TestCase):
         with self.assertRaises(TranscribeValidationError):
             validate_source_path("https://example.com/a.mp4")
         with self.assertRaises(TranscribeValidationError):
+            validate_source_path("file:///tmp/clip.mp4")
+        with self.assertRaises(TranscribeValidationError):
             validate_source_path("relative/clip.mp4")
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "note.txt"

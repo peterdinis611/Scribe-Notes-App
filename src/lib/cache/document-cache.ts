@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Document } from '@/lib/db/api'
 import { LruCache } from '@/lib/cache/lru-cache'
+import { noteCaught } from '@/lib/debug'
 
 /** Insert until this many entries, then drop down to TARGET_ENTRIES. */
 const MAX_ENTRIES = 72
@@ -42,6 +43,18 @@ export function hashContent(content: string): string {
   return (hash >>> 0).toString(36)
 }
 
+function parseDocumentContent(contentJson: string): JSONContent {
+  try {
+    const parsed = JSON.parse(contentJson) as JSONContent
+    if (parsed && typeof parsed === 'object' && parsed.type === 'doc') {
+      return parsed
+    }
+  } catch {
+    // Broken TipTap JSON must not crash opening a note.
+  }
+  return { type: 'doc', content: [{ type: 'paragraph' }] }
+}
+
 function ensureHash(entry: CacheEntry): string {
   if (entry.contentHash === null) {
     entry.contentHash = hashContent(entry.document.contentJson)
@@ -53,8 +66,8 @@ function emit(event: { type: 'put' | 'invalidate' | 'clear'; id?: string }) {
   for (const listener of listeners) {
     try {
       listener(event)
-    } catch {
-      // Listeners must not break cache writes.
+    } catch (error) {
+      noteCaught('fe', 'document cache listener failed', error)
     }
   }
 }
@@ -78,7 +91,7 @@ function buildEntry(document: Document, existing: CacheEntry | undefined): Cache
     document,
     contentHash: null,
     contentLength,
-    parsedContent: JSON.parse(document.contentJson) as JSONContent,
+    parsedContent: parseDocumentContent(document.contentJson),
     cachedAt: now,
     hits: existing?.hits ?? 0,
   }

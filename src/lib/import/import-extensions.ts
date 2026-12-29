@@ -43,7 +43,7 @@ function buildImportExtensions() {
     CustomTableHeader.configure({}),
     CustomTableCell.configure({}),
     ResizableImage.configure({
-      allowBase64: false,
+      allowBase64: true,
       inline: false,
     }),
   ]

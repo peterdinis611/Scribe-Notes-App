@@ -13,10 +13,13 @@ pub mod html_paste;
 pub mod journal;
 pub mod manuscripts;
 pub mod nlp;
+pub mod docx_import;
 pub mod office_import;
 pub mod markup_import;
 pub mod pdf_import;
 pub mod xml_import;
+pub mod xml_safety;
+pub mod config_outline;
 pub mod rich_import;
 pub mod source_code;
 pub mod path;
@@ -67,9 +70,12 @@ pub use syntax_highlight::{
 };
 pub use html_paste::{looks_like_dirty_html, normalize_clipboard_html, HtmlPasteResult};
 pub use journal::{JournalNote, JournalSlot, JournalSummary, JournalSummaryInput};
+pub use docx_import::{
+    docx_bytes_to_tiptap, import_docx, looks_like_ole, materialize_docx_images, DocxImport,
+};
 pub use office_import::{
-    csv_bytes_to_tiptap, csv_text_to_tiptap, docx_bytes_to_tiptap, extract_tables_from_tiptap,
-    matrix_to_csv, tiptap_to_csv, xlsx_bytes_to_tiptap,
+    csv_bytes_to_tiptap, csv_text_to_tiptap, extract_tables_from_tiptap, matrix_to_csv,
+    tiptap_to_csv, xlsx_bytes_to_tiptap,
 };
 pub use markup_import::{
     adoc_text_to_tiptap, eml_text_to_tiptap, fountain_text_to_tiptap, ics_text_to_tiptap,
@@ -79,6 +85,10 @@ pub use markup_import::{
 pub use pdf_import::{pdf_bytes_to_tiptap, pdf_text_to_tiptap};
 pub use xml_import::{
     is_xml_document_extension, xml_bytes_to_tiptap, xml_text_to_tiptap,
+};
+pub use config_outline::{
+    json_text_to_outline_tiptap, jsonl_text_to_outline_tiptap, toml_text_to_outline_tiptap,
+    yaml_text_to_outline_tiptap,
 };
 pub use rich_import::{
     epub_bytes_to_tiptap, html_bytes_to_tiptap, html_text_to_tiptap, json_bytes_to_tiptap,

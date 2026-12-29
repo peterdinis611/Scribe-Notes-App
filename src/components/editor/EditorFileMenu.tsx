@@ -16,6 +16,7 @@ type EditorFileMenuProps = {
   onImport: () => void
   onImportFolder?: () => void
   onImportPdfHighlights?: () => void
+  onConvertImages?: () => void
   onPluginImport?: (formatId: string) => void
   onRevealFile?: () => void
   onPdfPreview?: () => void
@@ -39,6 +40,7 @@ export function EditorFileMenu({
   onImport,
   onImportFolder,
   onImportPdfHighlights,
+  onConvertImages,
   onPluginImport,
   onRevealFile,
   onPdfPreview,
@@ -83,6 +85,12 @@ export function EditorFileMenu({
           <DropdownMenuItem onClick={onImportPdfHighlights}>
             <FolderInput className="h-3.5 w-3.5 shrink-0" />
             {t('fileMenu.importPdfHighlights')}
+          </DropdownMenuItem>
+        )}
+        {onConvertImages && (
+          <DropdownMenuItem onClick={onConvertImages}>
+            <FileDown className="h-3.5 w-3.5 shrink-0" />
+            {t('fileMenu.convertImages')}
           </DropdownMenuItem>
         )}
         {onPluginImport &&

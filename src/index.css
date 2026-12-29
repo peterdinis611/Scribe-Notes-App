@@ -12105,6 +12105,36 @@ html.dark {
   font-size: 13px;
 }
 
+.storage-mode-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.storage-mode-group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.storage-mode-group-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.storage-mode-group-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--color-muted-foreground);
+}
+
 .storage-mode-grid {
   list-style: none;
   margin: 0;
@@ -13656,6 +13686,12 @@ html:not([data-ui-skin]) .folder-tree-row--doc.is-selected {
 .folder-tree-add:focus-visible {
   background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
   color: var(--color-foreground);
+}
+
+.folder-tree-add--danger:hover,
+.folder-tree-add--danger:focus-visible {
+  background: color-mix(in srgb, var(--color-destructive) 12%, transparent);
+  color: var(--color-destructive);
 }
 
 .folder-tree-vault-icon {
@@ -21118,4 +21154,244 @@ html.theme-transition .editor-status-bar {
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+/* —— Insert-into-page preview —— */
+.insert-preview-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 88%, #efe6d6) 0%, var(--color-background) 42%);
+}
+
+.insert-preview-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+.insert-preview-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.insert-preview-sheet {
+  display: grid;
+  gap: 12px;
+  max-height: min(52vh, 420px);
+  overflow: auto;
+  padding: 2px;
+}
+
+.insert-preview-file {
+  border: 1px solid var(--color-border);
+  border-radius: 10px 3px 10px 3px;
+  background: color-mix(in srgb, var(--color-canvas) 92%, #f3ead8);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  padding: 12px 14px 10px;
+}
+
+.insert-preview-file header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.insert-preview-file strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 560;
+}
+
+.insert-preview-file em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-muted-foreground);
+}
+
+.insert-preview-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.insert-preview-file pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-foreground);
+}
+
+.insert-preview-warning,
+.insert-preview-footnote {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #9a5b12;
+}
+
+.dark .insert-preview-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 80%, #2a241c) 0%, var(--color-background) 46%);
+}
+
+.dark .insert-preview-file {
+  background: color-mix(in srgb, var(--color-canvas) 88%, #2b261f);
+  box-shadow: none;
+}
+
+.dark .insert-preview-warning,
+.dark .insert-preview-footnote {
+  color: #e0b15a;
+}
+
+/* —— Image format converter —— */
+.image-convert-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 86%, #e7efe4) 0%, var(--color-background) 44%);
+}
+
+.image-convert-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.image-convert-sheet {
+  display: grid;
+  gap: 14px;
+}
+
+.image-convert-toolbar,
+.image-convert-folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.image-convert-toolbar span,
+.image-convert-folder em {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-style: normal;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-empty {
+  margin: 0;
+  padding: 18px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px 3px 10px 3px;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.image-convert-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px 2px 8px 2px;
+  background: color-mix(in srgb, var(--color-canvas) 90%, #eef4ea);
+}
+
+.image-convert-list strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.image-convert-remove {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+}
+
+.image-convert-targets {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.image-convert-targets legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-targets div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.image-convert-targets button {
+  min-width: 58px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.image-convert-targets button.is-active {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.image-convert-insert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.dark .image-convert-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 82%, #1d261c) 0%, var(--color-background) 46%);
+}
+
+.dark .image-convert-list li {
+  background: color-mix(in srgb, var(--color-canvas) 88%, #243026);
 }

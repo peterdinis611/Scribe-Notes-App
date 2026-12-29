@@ -45,6 +45,11 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** Nested quantifiers such as `(a+)+` can freeze the editor on crafted notes. */
+export function isUnsafeSearchRegex(source: string): boolean {
+  return /(\([^)]*[+*][^)]*\)|\[[^\]]+\])[+*{]/.test(source) || /\{\d{3,}/.test(source)
+}
+
 export function buildSearchRegExp(
   term: string,
   options: { caseSensitive: boolean; wholeWord: boolean; regex: boolean },
@@ -56,6 +61,12 @@ export function buildSearchRegExp(
 
   try {
     if (options.regex) {
+      if (term.length > 128) {
+        return { pattern: null, error: 'Regular expression is too long' }
+      }
+      if (isUnsafeSearchRegex(term)) {
+        return { pattern: null, error: 'Regular expression is too expensive' }
+      }
       // Validate by constructing once; reject empty matches that loop forever.
       // eslint-disable-next-line no-new
       new RegExp(term, flags)

@@ -160,11 +160,17 @@ folders	set_folder_appearance
 folders	set_folder_archived
 folders	set_folder_pinned
 folders	trash_folder_documents
+images	convert_image_files
 images	delete_library_asset
+images	delete_library_asset_folder
+images	expand_dropped_image_paths
 images	list_library_assets
+images	pick_document_image_paths
 images	remove_image_background
 images	save_document_image
+images	save_document_image_from_path
 import_export	cleanup_temp_import_file
+import_export	convert_text_file_to_tiptap
 import_export	expand_import_paths
 import_export	export_document
 import_export	export_pdf_bytes
@@ -172,6 +178,7 @@ import_export	force_save_document
 import_export	grant_dropped_paths
 import_export	import_file
 import_export	normalize_clipboard_html
+import_export	pick_and_convert_text_files
 import_export	pick_and_grant_path
 import_export	pick_and_grant_save_path
 import_export	pick_and_import_file

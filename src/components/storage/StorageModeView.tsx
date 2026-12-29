@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Box,
   FileImage,
+  FileOutput,
   FileQuestion,
   Film,
   FolderOpen,
@@ -19,11 +20,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   deleteLibraryAsset,
+  deleteLibraryAssetFolder,
   listLibraryAssets,
   listLibraryVideosNative,
   revealInFinder,
+  saveDocumentImageFromPath,
   type LibraryAsset,
 } from '@/lib/db/api'
+import { queuePendingImageInsert } from '@/lib/editor/pending-image-insert'
 import { queuePendingVideoInsert } from '@/lib/editor/pending-video-insert'
 import {
   filterLibraryAssets,
@@ -41,6 +45,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { setActiveDocumentId } from '@/store/documentsSlice'
 import { StorageLocalApiPanel } from '@/components/storage/StorageLocalApiPanel'
 import { promptInput } from '@/lib/input-dialog'
+import { openImageConvertDialog } from '@/lib/image-convert-dialog'
 import { confirm } from '@tauri-apps/plugin-dialog'
 
 type AssetFilter = 'all' | 'orphans' | (typeof LIBRARY_ASSET_KIND_FILTERS)[number]
@@ -95,6 +100,23 @@ export function StorageModeView() {
     [assets, filter, query],
   )
 
+  const grouped = useMemo(() => {
+    const map = new Map<string, LibraryAsset[]>()
+    for (const asset of filtered) {
+      const key = asset.documentId || `orphan:${asset.path}`
+      const list = map.get(key) ?? []
+      list.push(asset)
+      map.set(key, list)
+    }
+    return [...map.entries()].map(([key, items]) => ({
+      key,
+      documentId: items[0]?.documentId ?? '',
+      title: items[0]?.documentTitle ?? null,
+      folderFileCount: items.filter((item) => item.kind !== 'video').length,
+      items,
+    }))
+  }, [filtered])
+
   const filters: { id: AssetFilter; label: string }[] = [
     { id: 'all', label: t('storageMode.filterAll') },
     {
@@ -142,6 +164,50 @@ export function StorageModeView() {
     }
   }
 
+  async function deleteFolder(documentId: string, title: string | null, count: number) {
+    if (!documentId) return
+    const ok = await confirm(
+      t('storageMode.deleteFolderConfirm', {
+        name: title || t('storageMode.orphanDocument'),
+        count,
+      }),
+      { title: t('storageMode.deleteFolderTitle'), kind: 'warning' },
+    )
+    if (!ok) return
+    setBusy(true)
+    try {
+      const deleted = await deleteLibraryAssetFolder(documentId)
+      toast.success(t('storageMode.folderDeleted', { count: deleted }))
+      await loadAssets()
+    } catch (error) {
+      toast.error(t('storageMode.deleteFolderError'), String(error))
+      await loadAssets()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function insertImageIntoNote(asset: LibraryAsset) {
+    const targetId =
+      asset.documentId || documents.find((doc) => !doc.deletedAt)?.id || null
+    if (!targetId) {
+      toast.error(t('storageMode.insertImageNoDoc'))
+      return
+    }
+    try {
+      const saved =
+        asset.documentId === targetId
+          ? asset.path
+          : await saveDocumentImageFromPath(targetId, asset.path)
+      queuePendingImageInsert({ paths: [saved], documentId: targetId })
+      dispatch(setActiveDocumentId(targetId))
+      await navigate(ROUTES.document(targetId))
+      toast.success(t('storageMode.insertImageQueued'))
+    } catch (error) {
+      toast.error(t('image.uploadError'), String(error))
+    }
+  }
+
   async function relinkAsset(asset: LibraryAsset) {
     const alive = documents.filter((doc) => doc.deletedAt == null)
     if (alive.length === 0) {
@@ -182,17 +248,39 @@ export function StorageModeView() {
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {selected.size > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={busy}
-              onClick={() => void deletePaths([...selected])}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('storageMode.deleteSelected', { count: selected.size })}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => {
+                  const imagePaths = assets
+                    .filter((asset) => selected.has(asset.path) && asset.kind === 'image')
+                    .map((asset) => asset.path)
+                  if (imagePaths.length === 0) {
+                    toast.error(t('storageMode.convertNone'))
+                    return
+                  }
+                  openImageConvertDialog(imagePaths)
+                }}
+              >
+                <FileOutput className="h-3.5 w-3.5" />
+                {t('storageMode.convertSelected')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => void deletePaths([...selected])}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('storageMode.deleteSelected', { count: selected.size })}
+              </Button>
+            </>
           ) : null}
           {filter === 'orphans' && orphanCount > 0 ? (
             <Button
@@ -276,143 +364,185 @@ export function StorageModeView() {
               </p>
             </div>
           ) : (
-            <ul className="storage-mode-grid">
-              {filtered.map((asset) => (
-                <li key={asset.path} className="storage-mode-card">
-                  <div className="storage-mode-thumb">
-                    {isPreviewableKind(asset.kind) ? (
-                      <img
-                        src={convertFileSrc(asset.path)}
-                        alt={asset.fileName}
-                        loading="lazy"
-                        className="storage-mode-thumb-img"
-                      />
-                    ) : asset.kind === 'video' ? (
-                      <video
-                        src={convertFileSrc(asset.path)}
-                        className="storage-mode-thumb-img"
-                        muted
-                        playsInline
-                        preload="metadata"
-                        aria-label={asset.fileName}
-                      />
-                    ) : (
-                      <span className="storage-mode-thumb-fallback" aria-hidden="true">
-                        <KindIcon kind={asset.kind} />
-                      </span>
-                    )}
-                    <label className="storage-mode-select absolute left-2 top-2">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(asset.path)}
-                        onChange={() => toggleSelect(asset.path)}
-                        aria-label={t('storageMode.selectAsset')}
-                      />
-                    </label>
-                  </div>
-                  <div className="storage-mode-card-body">
-                    <p className="storage-mode-file" title={asset.fileName}>
-                      {asset.fileName}
-                    </p>
-                    <p className="storage-mode-meta">
-                      {asset.extension ? asset.extension.toUpperCase() : 'FILE'} · {formatBytes(asset.sizeBytes)}
-                      {isOrphanAsset(asset) ? ` · ${t('storageMode.orphanBadge')}` : ''}
-                    </p>
-                    <p className="storage-mode-doc" title={asset.documentTitle ?? asset.documentId}>
-                      {asset.documentTitle || t('storageMode.orphanDocument')}
-                    </p>
-                    <div className="storage-mode-actions">
+            <div className="storage-mode-groups">
+              {grouped.map((group) => (
+                <section key={group.key} className="storage-mode-group">
+                  <header className="storage-mode-group-head">
+                    <div className="min-w-0">
+                      <p className="storage-mode-group-title">
+                        {group.title || t('storageMode.orphanDocument')}
+                      </p>
+                      <p className="storage-mode-group-meta">
+                        {t('storageMode.folderCount', { count: group.items.length })}
+                      </p>
+                    </div>
+                    {group.documentId && group.folderFileCount > 0 ? (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         className="h-7 gap-1 px-2 text-[11px]"
-                        onClick={() => void revealInFinder(asset.path).catch((error) => toast.error(String(error)))}
-                      >
-                        <FolderOpen className="h-3 w-3" />
-                        {t('storageMode.reveal')}
-                      </Button>
-                      {asset.kind === 'video' ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={() => {
-                            void (async () => {
-                              const targetId =
-                                asset.documentId ||
-                                documents.find((doc) => !doc.deletedAt)?.id ||
-                                null
-                              if (!targetId) {
-                                toast.error(t('storageMode.insertVideoNoDoc'))
-                                return
-                              }
-                              let libraryVideoId: string | null = null
-                              try {
-                                const videos = await listLibraryVideosNative()
-                                const match = videos.find(
-                                  (video) =>
-                                    video.sourcePath === asset.path ||
-                                    (video.relPath != null && asset.path.endsWith(video.relPath)),
-                                )
-                                libraryVideoId = match?.id ?? null
-                              } catch {
-                                libraryVideoId = null
-                              }
-                              queuePendingVideoInsert({
-                                path: asset.path,
-                                title: asset.fileName,
-                                libraryVideoId,
-                                documentId: targetId,
-                              })
-                              dispatch(setActiveDocumentId(targetId))
-                              await navigate(ROUTES.document(targetId))
-                              toast.success(t('storageMode.insertVideoQueued'))
-                            })()
-                          }}
-                        >
-                          {t('storageMode.insertVideo')}
-                        </Button>
-                      ) : null}
-                      {asset.documentTitle ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={() => void navigate(ROUTES.document(asset.documentId))}
-                        >
-                          {t('storageMode.openDocument')}
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1 px-2 text-[11px]"
-                          onClick={() => void relinkAsset(asset)}
-                        >
-                          <Link2 className="h-3 w-3" />
-                          {t('storageMode.relink')}
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-[11px]"
                         disabled={busy}
-                        onClick={() => void deletePaths([asset.path])}
+                        onClick={() =>
+                          void deleteFolder(group.documentId, group.title, group.folderFileCount)
+                        }
                       >
                         <Trash2 className="h-3 w-3" />
-                        {t('common.delete')}
+                        {t('storageMode.deleteFolder')}
                       </Button>
-                    </div>
-                  </div>
-                </li>
+                    ) : null}
+                  </header>
+                  <ul className="storage-mode-grid">
+                    {group.items.map((asset) => (
+                      <li key={asset.path} className="storage-mode-card">
+                        <div className="storage-mode-thumb">
+                          {isPreviewableKind(asset.kind) ? (
+                            <img
+                              src={convertFileSrc(asset.path)}
+                              alt={asset.fileName}
+                              loading="lazy"
+                              className="storage-mode-thumb-img"
+                            />
+                          ) : asset.kind === 'video' ? (
+                            <video
+                              src={convertFileSrc(asset.path)}
+                              className="storage-mode-thumb-img"
+                              muted
+                              playsInline
+                              preload="metadata"
+                              aria-label={asset.fileName}
+                            />
+                          ) : (
+                            <span className="storage-mode-thumb-fallback" aria-hidden="true">
+                              <KindIcon kind={asset.kind} />
+                            </span>
+                          )}
+                          <label className="storage-mode-select absolute left-2 top-2">
+                            <input
+                              type="checkbox"
+                              checked={selected.has(asset.path)}
+                              onChange={() => toggleSelect(asset.path)}
+                              aria-label={t('storageMode.selectAsset')}
+                            />
+                          </label>
+                        </div>
+                        <div className="storage-mode-card-body">
+                          <p className="storage-mode-file" title={asset.fileName}>
+                            {asset.fileName}
+                          </p>
+                          <p className="storage-mode-meta">
+                            {asset.extension ? asset.extension.toUpperCase() : 'FILE'} · {formatBytes(asset.sizeBytes)}
+                            {isOrphanAsset(asset) ? ` · ${t('storageMode.orphanBadge')}` : ''}
+                          </p>
+                          <p className="storage-mode-doc" title={asset.documentTitle ?? asset.documentId}>
+                            {asset.documentTitle || t('storageMode.orphanDocument')}
+                          </p>
+                          <div className="storage-mode-actions">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 px-2 text-[11px]"
+                              onClick={() => void revealInFinder(asset.path).catch((error) => toast.error(String(error)))}
+                            >
+                              <FolderOpen className="h-3 w-3" />
+                              {t('storageMode.reveal')}
+                            </Button>
+                            {asset.kind === 'image' || asset.kind === 'svg' ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={() => void insertImageIntoNote(asset)}
+                              >
+                                {t('storageMode.insertImage')}
+                              </Button>
+                            ) : null}
+                            {asset.kind === 'video' ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={() => {
+                                  void (async () => {
+                                    const targetId =
+                                      asset.documentId ||
+                                      documents.find((doc) => !doc.deletedAt)?.id ||
+                                      null
+                                    if (!targetId) {
+                                      toast.error(t('storageMode.insertVideoNoDoc'))
+                                      return
+                                    }
+                                    let libraryVideoId: string | null = null
+                                    try {
+                                      const videos = await listLibraryVideosNative()
+                                      const match = videos.find(
+                                        (video) =>
+                                          video.sourcePath === asset.path ||
+                                          (video.relPath != null && asset.path.endsWith(video.relPath)),
+                                      )
+                                      libraryVideoId = match?.id ?? null
+                                    } catch {
+                                      libraryVideoId = null
+                                    }
+                                    queuePendingVideoInsert({
+                                      path: asset.path,
+                                      title: asset.fileName,
+                                      libraryVideoId,
+                                      documentId: targetId,
+                                    })
+                                    dispatch(setActiveDocumentId(targetId))
+                                    await navigate(ROUTES.document(targetId))
+                                    toast.success(t('storageMode.insertVideoQueued'))
+                                  })()
+                                }}
+                              >
+                                {t('storageMode.insertVideo')}
+                              </Button>
+                            ) : null}
+                            {asset.documentTitle ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={() => void navigate(ROUTES.document(asset.documentId))}
+                              >
+                                {t('storageMode.openDocument')}
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-[11px]"
+                                onClick={() => void relinkAsset(asset)}
+                              >
+                                <Link2 className="h-3 w-3" />
+                                {t('storageMode.relink')}
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 gap-1 px-2 text-[11px]"
+                              disabled={busy}
+                              onClick={() => void deletePaths([asset.path])}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              {t('common.delete')}
+                            </Button>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
         </div>
         <StorageLocalApiPanel />

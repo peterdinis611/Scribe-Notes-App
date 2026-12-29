@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "5.5.1"
+version = "5.5.2"
 description = "A Tauri App"
 authors = ["Peter Dinis"]
 license = "MIT"
@@ -28,11 +28,11 @@ tauri-plugin-fs = "2"
 tauri-plugin-opener = "2"
 rusqlite = { version = "0.42", default-features = false, features = ["bundled", "cache"] }
 uuid = { version = "1", features = ["v4"] }
+unicode-normalization = "0.1"
 chrono = { version = "0.4", features = ["clock"] }
 dirs = "6"
 zip = { version = "9", default-features = false, features = ["aes-crypto", "deflate", "time"] }
 regex = "1"
-keyring = "3"
 base64 = "0.22"
 fontdb = "0.23"
 scribe-core = { path = "../crates/scribe-core", features = ["enhance"] }
@@ -50,7 +50,7 @@ scribe-apis = { path = "../crates/scribe-apis" }
 scribe-export = { path = "../crates/scribe-export" }
 scribe-images = { path = "../crates/scribe-images" }
 scribe-math = { path = "../crates/scribe-math" }
-scribe-guard = { path = "../crates/scribe-guard" }
+scribe-security = { path = "../crates/scribe-security" }
 sha2 = "0.10"
 tauri-plugin-persisted-scope = { version = "2.3.7", features = ["protocol-asset"] }
 tauri-plugin-positioner = { version = "2.4.0", features = ["tray-icon"] }

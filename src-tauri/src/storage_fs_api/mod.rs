@@ -67,6 +67,22 @@ impl StorageFsServerState {
             inner: Mutex::new(None),
         }
     }
+
+    /// Current bearer token while the Files API is running.
+    pub fn current_token(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().map(|rt| rt.session.token()))
+    }
+
+    /// Loopback URL of the running Files API, if started.
+    pub fn current_url(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().map(|rt| rt.url.clone()))
+    }
 }
 
 pub fn endpoint_catalog() -> Vec<StorageFsEndpoint> {
@@ -281,7 +297,10 @@ pub fn storage_fs_server_refresh_token(
 
 #[cfg(test)]
 mod tests {
-    use super::http::{bearer_token_from_headers, path_escapes_files_root, token_authorized};
+    use super::http::{
+        bearer_token_from_headers, graphql_operation_count, path_escapes_files_root,
+        token_authorized, token_authorized_method,
+    };
 
     #[test]
     fn bearer_parses_authorization_header() {
@@ -306,6 +325,12 @@ mod tests {
         // Data APIs must not accept query tokens.
         assert!(!token_authorized("", "/v1/fs/list?access_token=tok123", expected));
         assert!(!token_authorized("", "/v1/fs/read-text?access_token=tok123&path=a", expected));
+        assert!(!token_authorized_method(
+            "",
+            "POST",
+            "/graphql?access_token=tok123",
+            expected
+        ));
     }
 
     #[test]
@@ -313,6 +338,16 @@ mod tests {
         let headers = "Authorization: Bearer tok123\r\n";
         assert!(token_authorized(headers, "/v1/fs/list?path=", "tok123"));
         assert!(token_authorized(headers, "/v1/fs/write", "tok123"));
+    }
+
+    #[test]
+    fn graphql_aliases_are_rejected_and_fields_are_counted() {
+        let aliased = br#"{"query":"{ a: storageFsHealth }"}"#;
+        assert!(graphql_operation_count(aliased).is_err());
+        let multi = br#"{"query":"{ storageFsHealth storageFsList { path } }"}"#;
+        assert_eq!(graphql_operation_count(multi).unwrap(), 2);
+        let one = br#"{"query":"query { storageFsList(path: \"inbox\") { path count } }"}"#;
+        assert_eq!(graphql_operation_count(one).unwrap(), 1);
     }
 
     #[test]

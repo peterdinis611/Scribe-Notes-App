@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Node } from '@tiptap/pm/model'
 import { Schema } from '@tiptap/pm/model'
-import { buildSearchRegExp, findMatches } from '@/lib/editor/search-extension'
+import { buildSearchRegExp, findMatches, isUnsafeSearchRegex } from '@/lib/editor/search-extension'
 
 const schema = new Schema({
   nodes: {
@@ -56,6 +56,17 @@ describe('search-extension matching', () => {
     expect(regexError).toBeNull()
     expect(matches).toHaveLength(1)
     expect(matches[0]).toEqual({ from: 1, to: 7 })
+  })
+
+  it('rejects nested-quantifier regex that can freeze search', () => {
+    expect(isUnsafeSearchRegex('(a+)+')).toBe(true)
+    const { pattern, error } = buildSearchRegExp('(a+)+$', {
+      caseSensitive: false,
+      wholeWord: false,
+      regex: true,
+    })
+    expect(pattern).toBeNull()
+    expect(error).toBeTruthy()
   })
 
   it('returns an error for invalid regex', () => {

@@ -13,13 +13,17 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 EntryKind = Literal["file", "dir"]
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 class StorageFsError(RuntimeError):
@@ -27,6 +31,26 @@ class StorageFsError(RuntimeError):
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+def normalize_files_api_url(raw: str | None, *, fallback: str = "http://127.0.0.1:8787") -> str:
+    value = (raw or fallback).strip().rstrip("/")
+    if not value:
+        value = fallback
+    parsed = urlparse(value)
+    if parsed.scheme not in {"http", "https"}:
+        raise StorageFsError("Files API URL must be http(s)")
+    if parsed.username or parsed.password:
+        raise StorageFsError("Files API URL must not include credentials")
+    host = (parsed.hostname or "").lower()
+    if host not in _LOOPBACK_HOSTS:
+        raise StorageFsError("Files API URL must target localhost")
+    return value
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        raise StorageFsError("Files API redirects are not allowed")
 
 
 @dataclass
@@ -53,9 +77,18 @@ class StorageEntry:
 class StorageFsClient:
     """Thin REST client for `/v1/fs/*` on the Scribe Files API server."""
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8787", *, timeout: float = 30.0) -> None:
-        self.base_url = base_url.rstrip("/")
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:8787",
+        *,
+        timeout: float = 30.0,
+        token: str | None = None,
+    ) -> None:
+        self.base_url = normalize_files_api_url(base_url)
         self.timeout = timeout
+        env_token = os.environ.get("SCRIBE_FILES_API_TOKEN", "").strip()
+        self.token = (token or env_token or "").strip() or None
+        self._opener = urllib.request.build_opener(_NoRedirect)
 
     def _url(self, path: str, query: dict[str, Any] | None = None) -> str:
         url = f"{self.base_url}{path}"
@@ -80,6 +113,8 @@ class StorageFsClient:
     ) -> Any:
         data = None
         headers = {"Accept": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         if body is not None:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
@@ -90,13 +125,20 @@ class StorageFsClient:
             method=method,
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                raw = resp.read().decode("utf-8")
+            with self._opener.open(req, timeout=self.timeout) as resp:
+                raw_bytes = resp.read(MAX_RESPONSE_BYTES + 1)
+                if len(raw_bytes) > MAX_RESPONSE_BYTES:
+                    raise StorageFsError("Files API response exceeds size limit")
+                raw = raw_bytes.decode("utf-8")
                 if not raw:
                     return None
                 return json.loads(raw)
+        except StorageFsError:
+            raise
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
+            detail = exc.read(MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="replace")
+            if len(detail) > MAX_RESPONSE_BYTES:
+                raise StorageFsError("Files API response exceeds size limit", status=exc.code) from exc
             try:
                 payload = json.loads(detail)
                 message = str(payload.get("error") or detail)
@@ -104,7 +146,10 @@ class StorageFsClient:
                 message = detail or str(exc)
             raise StorageFsError(message, status=exc.code) from exc
         except urllib.error.URLError as exc:
-            raise StorageFsError(f"connection failed: {exc.reason}") from exc
+            reason = exc.reason
+            if isinstance(reason, StorageFsError):
+                raise reason
+            raise StorageFsError(f"connection failed: {reason}") from exc
 
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/v1/fs/health")

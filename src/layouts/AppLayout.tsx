@@ -4,6 +4,9 @@ import { Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-
 import { useTranslation } from 'react-i18next'
 import { listen } from '@tauri-apps/api/event'
 import { AppFileDropOverlay } from '@/components/AppFileDropOverlay'
+import { InsertPreviewDialogHost } from '@/components/editor/InsertPreviewDialogHost'
+import { ImageConvertDialogHost } from '@/components/images/ImageConvertDialogHost'
+import { addImageConvertPaths, isImageConvertDialogOpen } from '@/lib/image-convert-dialog'
 import { DndRoot } from '@/components/dnd/DndRoot'
 import { RouteViewTransition } from '@/components/RouteViewTransition'
 import { SuspenseFallback } from '@/components/ui/spinner'
@@ -33,8 +36,17 @@ import { peekCachedDocument } from '@/lib/cache/document-cache'
 import { prefetchDocument, prefetchEditorChunks, prefetchOpenDocuments } from '@/lib/cache/prefetch-document'
 import { scheduleIdle } from '@/lib/schedule-idle'
 import { createDocument, flushPendingWrites, type Document } from '@/lib/db/api'
+import { insertDocumentImagesFromPaths } from '@/lib/editor/image-utils'
+import { insertTextFilesFromPaths } from '@/lib/editor/insert-text-file'
+import { queuePendingImageInsert } from '@/lib/editor/pending-image-insert'
+import { queuePendingTextInsert } from '@/lib/editor/pending-text-insert'
+import { editorRefs } from '@/store/editorRefs'
 import { prependDocumentSummary } from '@/lib/db/library-sync'
-import { importDocumentFromPath } from '@/lib/import-document'
+import {
+  importDocumentFromPath,
+  importDocumentsFromPaths,
+  toastImportDocumentsResult,
+} from '@/lib/import-document'
 import { applyDiskPersistResult } from '@/lib/disk-sync'
 import { openTodayNote } from '@/lib/journal-notes'
 import { openQuickNote } from '@/lib/quick-note'
@@ -134,8 +146,80 @@ export function AppLayout() {
     [dispatch, navigate],
   )
 
+  const insertDroppedImages = useCallback(
+    async (paths: string[]) => {
+      if (paths.length === 0) return
+      if (isImageConvertDialogOpen()) {
+        addImageConvertPaths(paths)
+        return
+      }
+      let documentId = activeDocument?.id ?? null
+      if (!documentId) {
+        const created = await createDocument({
+          title: t('library.untitledPage'),
+          folderId: null,
+          contentJson: JSON.stringify({ type: 'doc', content: [] }),
+        })
+        dispatch(updateDocuments((prev) => prependDocumentSummary(prev, created)))
+        dispatch(setActiveDocumentId(created.id))
+        dispatch(setActiveDocument(created))
+        documentId = created.id
+        queuePendingImageInsert({ paths, documentId })
+        await navigate(ROUTES.document(created.id))
+        return
+      }
+
+      const editor = editorRefs.editor
+      if (editor && !editor.isDestroyed) {
+        try {
+          await insertDocumentImagesFromPaths(editor, documentId, paths)
+          toast.success(t('fileDrop.imagesInserted', { count: paths.length }))
+        } catch (error) {
+          toast.error(t('image.uploadError'), String(error))
+        }
+        return
+      }
+
+      queuePendingImageInsert({ paths, documentId })
+      await navigate(ROUTES.document(documentId))
+    },
+    [activeDocument?.id, dispatch, navigate, t],
+  )
+
+  const insertDroppedTextFiles = useCallback(
+    async (paths: string[]) => {
+      if (paths.length === 0) return
+      const documentId = activeDocument?.id ?? null
+      if (!documentId) {
+        const result = await importDocumentsFromPaths(paths)
+        await openImportedDocuments(result.imported)
+        toastImportDocumentsResult(result, t)
+        return
+      }
+
+      const editor = editorRefs.editor
+      if (editor && !editor.isDestroyed) {
+        try {
+          const count = await insertTextFilesFromPaths(editor, paths)
+          if (count > 0) {
+            toast.success(t('fileDrop.filesInserted', { count }))
+          }
+        } catch (error) {
+          toast.error(t('fileDrop.filesInsertError'), String(error))
+        }
+        return
+      }
+
+      queuePendingTextInsert({ paths, documentId })
+      await navigate(ROUTES.document(documentId))
+    },
+    [activeDocument?.id, dispatch, navigate, openImportedDocuments, t],
+  )
+
   const fileDrop = useAppFileDrop({
     onImported: openImportedDocuments,
+    onInsertImages: insertDroppedImages,
+    onInsertTextFiles: insertDroppedTextFiles,
     t: (key, options) => t(key, options),
     toastSuccess: (title, detail) => toast.success(title, detail),
     toastError: (title, detail) => toast.error(title, detail),
@@ -314,6 +398,8 @@ export function AppLayout() {
         busy={fileDrop.busy}
         count={fileDrop.hoverCount}
       />
+      <InsertPreviewDialogHost />
+      <ImageConvertDialogHost />
       <VoiceQuickNoteDialog open={voiceNoteOpen} onClose={() => setVoiceNoteOpen(false)} />
       <ToastHost />
     </div>

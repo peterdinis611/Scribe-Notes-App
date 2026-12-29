@@ -21,6 +21,7 @@ import time
 import unicodedata
 import zipfile
 from collections import Counter
+from contextvars import ContextVar
 from typing import Any, Literal
 from xml.etree import ElementTree as ET
 
@@ -28,8 +29,9 @@ from .embed import cosine_similarity, embed_batch, embed_text
 from .embed_backend import current_model_id
 from .chunking import chunk_text
 from .faiss_search import faiss_available, faiss_top_k
-from .storage_fs import StorageFsClient, StorageFsError
+from .storage_fs import StorageFsClient, StorageFsError, normalize_files_api_url
 from .text_utils import split_sentences
+from .xml_safety import XmlSafetyError, reject_xml_dtd
 
 from .config import get_config
 
@@ -145,6 +147,8 @@ _index_mem_lock = threading.Lock()
 # base_url -> (updatedAt|None, index dict)
 _index_memory: dict[str, tuple[Any, dict[str, Any]]] = {}
 _dim_cache: tuple[str, int] | None = None
+_files_api_token: ContextVar[str | None] = ContextVar("scribe_files_api_token", default=None)
+MAX_DOCX_ZIP_RATIO = 100
 
 
 class FilesApiOfflineError(RuntimeError):
@@ -159,8 +163,14 @@ class FilesApiOfflineError(RuntimeError):
 # Client / path helpers
 # --------------------------------------------------------------------------- #
 
+def bind_files_api_token(token: str | None) -> None:
+    value = (token or "").strip()
+    _files_api_token.set(value or None)
+
+
 def _client(base_url: str | None = None) -> StorageFsClient:
-    return StorageFsClient((base_url or DEFAULT_BASE_URL).rstrip("/"))
+    url = normalize_files_api_url(base_url or DEFAULT_BASE_URL)
+    return StorageFsClient(url, token=_files_api_token.get())
 
 
 def _ensure_online(client: StorageFsClient) -> dict[str, Any]:
@@ -269,15 +279,34 @@ def _best_excerpt(text: str, q_tokens: list[str], max_chars: int = 280) -> str |
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
+def _reject_unsafe_docx_members(archive: zipfile.ZipFile) -> None:
+    members = archive.infolist()
+    if len(members) > 256:
+        raise ValueError("NotAFile: docx archive has too many members")
+    for info in members:
+        name = (info.filename or "").replace("\\", "/")
+        parts = [part for part in name.split("/") if part not in {"", "."}]
+        if name.startswith("/") or ".." in parts:
+            raise ValueError("NotAFile: docx archive contains an unsafe path")
+
+
 def _extract_docx_text(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        _reject_unsafe_docx_members(archive)
         try:
             info = archive.getinfo("word/document.xml")
         except KeyError as exc:
             raise ValueError("NotAFile: invalid docx (missing document.xml)") from exc
         if info.file_size > MAX_DOCX_XML_BYTES:
             raise ValueError("NotAFile: docx document.xml too large")
+        compressed = max(int(info.compress_size or 0), 1)
+        if info.file_size / compressed > MAX_DOCX_ZIP_RATIO:
+            raise ValueError("NotAFile: docx document.xml compression ratio too high")
         xml = archive.read(info)
+    try:
+        reject_xml_dtd(xml)
+    except XmlSafetyError as exc:
+        raise ValueError(f"NotAFile: {exc}") from exc
     root = ET.fromstring(xml)
     paragraphs: list[str] = []
     # Runs inside one paragraph are joined without separator; paragraphs by newline.

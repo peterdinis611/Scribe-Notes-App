@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   getImageOnlyClipboardFiles,
   looksLikeDirtyHtml,
+  parseClipboardTable,
+  parseCsvTable,
   parseTsvTable,
   tsvGridToTableHtml,
 } from '@/lib/editor/paste-handler'
@@ -91,6 +93,35 @@ describe('parseTsvTable', () => {
 
   it('rejects plain text without tabs', () => {
     expect(parseTsvTable('just a sentence')).toBeNull()
+  })
+})
+
+describe('parseCsvTable', () => {
+  it('parses comma CSV with a header row', () => {
+    expect(parseCsvTable('Name,Qty\nApples,3\nPears,2')).toEqual([
+      ['Name', 'Qty'],
+      ['Apples', '3'],
+      ['Pears', '2'],
+    ])
+  })
+
+  it('parses semicolon CSV and quoted commas', () => {
+    expect(parseCsvTable('Meno;Suma\n"Novak, Anna";12')).toEqual([
+      ['Meno', 'Suma'],
+      ['Novak, Anna', '12'],
+    ])
+  })
+
+  it('rejects prose with a single comma', () => {
+    expect(parseCsvTable('Hello, world')).toBeNull()
+    expect(parseCsvTable('Hello, world\nHow are you?')).toBeNull()
+  })
+
+  it('prefers TSV when tabs are present', () => {
+    expect(parseClipboardTable('A\tB\n1\t2')).toEqual([
+      ['A', 'B'],
+      ['1', '2'],
+    ])
   })
 })
 

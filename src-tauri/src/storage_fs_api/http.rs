@@ -18,15 +18,13 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)
                     let header_bytes = &buf[..idx];
                     let headers = String::from_utf8_lossy(header_bytes).to_string();
                     let first_line = headers.lines().next()?.to_string();
-                    let content_length = headers
-                        .lines()
-                        .find_map(|line| {
-                            let lower = line.to_ascii_lowercase();
-                            lower
-                                .strip_prefix("content-length:")
-                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
+                    let content_length = match crate::security::http_content_length(
+                        &headers,
+                        110 * 1024 * 1024,
+                    ) {
+                        Ok(len) => len,
+                        Err(_) => return None,
+                    };
                     let mut body = buf[idx..].to_vec();
                     while body.len() < content_length {
                         match stream.read(&mut chunk) {
@@ -102,7 +100,7 @@ fn path_only(full: &str) -> &str {
 
 fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: content-type, authorization\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(header.as_bytes());
@@ -114,21 +112,24 @@ pub(crate) fn bearer_token_from_headers(headers: &str) -> Option<String> {
     for line in headers.lines() {
         let lower = line.to_ascii_lowercase();
         if let Some(rest) = lower.strip_prefix("authorization:") {
-            let rest = rest.trim();
-            if let Some(token) = rest.strip_prefix("bearer ") {
-                return Some(token.trim().to_string());
+            let original = line.get(line.len() - rest.len()..).unwrap_or(rest).trim();
+            if original.len() >= 7 && original[..7].eq_ignore_ascii_case("bearer ") {
+                return Some(original[7..].trim().to_string());
             }
         }
     }
     None
 }
 
-/// Presented Files API token: Bearer header, or `access_token` query on docs/GraphQL shells only.
-pub(crate) fn presented_access_token(headers: &str, full_path: &str) -> Option<String> {
+/// Presented Files API token: Bearer header, or `access_token` query on GET docs/GraphQL shells only.
+pub(crate) fn presented_access_token(headers: &str, method: &str, full_path: &str) -> Option<String> {
     if let Some(token) = bearer_token_from_headers(headers) {
         return Some(token);
     }
     // Browser-opened docs / OpenAPI may pass the token once via query (not for data APIs).
+    if method != "GET" {
+        return None;
+    }
     let path = path_only(full_path);
     if matches!(path, "/docs" | "/swagger" | "/swagger-ui" | "/openapi.json" | "/graphql") {
         return query_param(full_path, "access_token");
@@ -139,7 +140,17 @@ pub(crate) fn presented_access_token(headers: &str, full_path: &str) -> Option<S
 /// Equality check for unit tests; production validates via the token session.
 #[cfg(test)]
 pub(crate) fn token_authorized(headers: &str, full_path: &str, expected: &str) -> bool {
-    presented_access_token(headers, full_path).as_deref() == Some(expected)
+    token_authorized_method(headers, "GET", full_path, expected)
+}
+
+#[cfg(test)]
+pub(crate) fn token_authorized_method(
+    headers: &str,
+    method: &str,
+    full_path: &str,
+    expected: &str,
+) -> bool {
+    presented_access_token(headers, method, full_path).as_deref() == Some(expected)
 }
 
 /// Conservative path-escape detector for unit tests / HTTP preflight.
@@ -268,9 +279,12 @@ fn graphiql_html(port: u16) -> String {
     document.getElementById('run').onclick = async () => {{
       out.textContent = 'Running…';
       try {{
+        const token = new URLSearchParams(location.search).get('access_token');
+        const headers = {{ 'content-type': 'application/json' }};
+        if (token) headers.authorization = 'Bearer ' + token;
         const res = await fetch('/graphql', {{
           method: 'POST',
-          headers: {{ 'content-type': 'application/json' }},
+          headers,
           body: JSON.stringify({{ query: document.getElementById('q').value }}),
         }});
         const json = await res.json();
@@ -285,7 +299,10 @@ fn graphiql_html(port: u16) -> String {
     )
 }
 
-fn handle_graphql(documents_dir: &Path, body: &[u8]) -> Result<Value, String> {
+const GRAPHQL_MAX_QUERY: usize = 8_000;
+const GRAPHQL_MAX_FIELDS: usize = 8;
+
+fn graphql_payload(body: &[u8]) -> Result<(Value, String), String> {
     let payload: Value =
         serde_json::from_slice(body).map_err(|e| format!("InvalidPath: bad JSON ({e})"))?;
     let query = payload
@@ -293,130 +310,254 @@ fn handle_graphql(documents_dir: &Path, body: &[u8]) -> Result<Value, String> {
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+    if query.len() > GRAPHQL_MAX_QUERY {
+        return Err("InvalidPath: GraphQL query is too large".into());
+    }
+    Ok((payload, query))
+}
 
-    let inline_path = || {
-        query
-            .split("path:")
-            .nth(1)
-            .and_then(|rest| {
-                let rest = rest.trim_start();
-                if let Some(s) = rest.strip_prefix('"') {
-                    s.split('"').next()
-                } else {
-                    Some("")
-                }
-            })
-            .unwrap_or("")
-    };
-
-    if query.contains("storageFsList") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or_else(inline_path);
-        let entries = storage_fs::list(
-            documents_dir,
-            ListOpts {
-                path: Some(path.to_string()),
-                recursive: false,
-                depth: None,
-            },
-        )?;
-        return Ok(json!({
-            "data": {
-                "storageFsList": {
-                    "path": path,
-                    "count": entries.len(),
-                    "entries": entries,
+fn graphql_has_alias(query: &str) -> bool {
+    let bytes = query.as_bytes();
+    let mut i = 0;
+    let mut depth = 0i32;
+    let mut paren = 0i32;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            b'(' => paren += 1,
+            b')' => paren -= 1,
+            b'"' => {
+                i += 1;
+                while i < bytes.len() && bytes[i] != b'"' {
+                    if bytes[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
                 }
             }
-        }));
-    }
-
-    if query.contains("storageFsStat") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or_else(inline_path);
-        let entry = storage_fs::stat(documents_dir, path)?;
-        return Ok(json!({ "data": { "storageFsStat": entry } }));
-    }
-
-    if query.contains("storageFsExists") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or_else(inline_path);
-        let result = storage_fs::exists(documents_dir, path)?;
-        return Ok(json!({ "data": { "storageFsExists": result } }));
-    }
-
-    if query.contains("storageFsSearch") {
-        let q = payload
-            .pointer("/variables/query")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let path = payload.pointer("/variables/path").and_then(|v| v.as_str());
-        let glob = payload.pointer("/variables/glob").and_then(|v| v.as_str());
-        let entries = storage_fs::search(documents_dir, q, path, glob, Some(50))?;
-        return Ok(json!({ "data": { "storageFsSearch": entries } }));
-    }
-
-    if query.contains("storageFsDiskUsage") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let usage = storage_fs::disk_usage(documents_dir, path)?;
-        return Ok(json!({ "data": { "storageFsDiskUsage": usage } }));
-    }
-
-    if query.contains("storageFsTree") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let node = storage_fs::tree(documents_dir, path, Some(3))?;
-        return Ok(json!({ "data": { "storageFsTree": node } }));
-    }
-
-    if query.contains("storageFsRecent") {
-        let path = payload.pointer("/variables/path").and_then(|v| v.as_str());
-        let entries = storage_fs::recent(documents_dir, path, Some(20), true)?;
-        return Ok(json!({ "data": { "storageFsRecent": entries } }));
-    }
-
-    if query.contains("storageFsPreview") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or_else(inline_path);
-        let prev = storage_fs::preview(documents_dir, path, Some(500))?;
-        return Ok(json!({ "data": { "storageFsPreview": prev } }));
-    }
-
-    if query.contains("storageFsChecksum") {
-        let path = payload
-            .pointer("/variables/path")
-            .and_then(|v| v.as_str())
-            .unwrap_or_else(inline_path);
-        let sum = storage_fs::checksum_sha256(documents_dir, path)?;
-        return Ok(json!({ "data": { "storageFsChecksum": sum } }));
-    }
-
-    if query.contains("__schema") || query.contains("storageFsHealth") {
-        return Ok(json!({
-            "data": {
-                "storageFsHealth": { "ok": true, "root": "files/" }
+            _ if depth >= 1
+                && paren == 0
+                && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'_') =>
+            {
+                i += 1;
+                while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                    i += 1;
+                }
+                let mut j = i;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b':' {
+                    return true;
+                }
+                continue;
             }
-        }));
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+fn graphql_root_fields(query: &str) -> Vec<String> {
+    let bytes = query.as_bytes();
+    let mut fields = Vec::new();
+    let mut i = 0;
+    let mut depth = 0i32;
+    let mut paren = 0i32;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            b'(' => paren += 1,
+            b')' => paren = paren.saturating_sub(1),
+            b'"' => {
+                i += 1;
+                while i < bytes.len() && bytes[i] != b'"' {
+                    if bytes[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+            }
+            _ if depth == 1
+                && paren == 0
+                && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'_') =>
+            {
+                let start = i;
+                i += 1;
+                while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                    i += 1;
+                }
+                fields.push(query[start..i].to_string());
+                continue;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    fields
+}
+
+pub(crate) fn graphql_operation_count(body: &[u8]) -> Result<u32, String> {
+    let (_, query) = graphql_payload(body)?;
+    if graphql_has_alias(&query) {
+        return Err("InvalidPath: GraphQL aliases are not allowed".into());
+    }
+    let fields = graphql_root_fields(&query);
+    if fields.len() > GRAPHQL_MAX_FIELDS {
+        return Err("InvalidPath: too many GraphQL operations in one request".into());
+    }
+    Ok(fields.len().max(1) as u32)
+}
+
+fn inline_graphql_path(query: &str) -> &str {
+    query
+        .split("path:")
+        .nth(1)
+        .and_then(|rest| {
+            let rest = rest.trim_start();
+            if let Some(s) = rest.strip_prefix('"') {
+                s.split('"').next()
+            } else {
+                Some("")
+            }
+        })
+        .unwrap_or("")
+}
+
+fn graphql_path<'a>(payload: &'a Value, query: &'a str) -> &'a str {
+    payload
+        .pointer("/variables/path")
+        .and_then(|v| v.as_str())
+        .unwrap_or_else(|| inline_graphql_path(query))
+}
+
+fn execute_graphql_field(
+    documents_dir: &Path,
+    payload: &Value,
+    query: &str,
+    field: &str,
+) -> Result<Value, String> {
+    match field {
+        "storageFsList" => {
+            let path = graphql_path(payload, query);
+            require_safe_rel(path)?;
+            let entries = storage_fs::list(
+                documents_dir,
+                ListOpts {
+                    path: Some(path.to_string()),
+                    recursive: false,
+                    depth: None,
+                },
+            )?;
+            Ok(json!({
+                "path": path,
+                "count": entries.len(),
+                "entries": entries,
+            }))
+        }
+        "storageFsStat" => {
+            let path = graphql_path(payload, query);
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::stat(documents_dir, path)?))
+        }
+        "storageFsExists" => {
+            let path = graphql_path(payload, query);
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::exists(documents_dir, path)?))
+        }
+        "storageFsSearch" => {
+            let q = payload
+                .pointer("/variables/query")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let path = payload.pointer("/variables/path").and_then(|v| v.as_str());
+            if let Some(path) = path {
+                require_safe_rel(path)?;
+            }
+            let glob = payload.pointer("/variables/glob").and_then(|v| v.as_str());
+            Ok(json!(storage_fs::search(
+                documents_dir,
+                q,
+                path,
+                glob,
+                Some(50)
+            )?))
+        }
+        "storageFsDiskUsage" => {
+            let path = payload
+                .pointer("/variables/path")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::disk_usage(documents_dir, path)?))
+        }
+        "storageFsTree" => {
+            let path = payload
+                .pointer("/variables/path")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::tree(documents_dir, path, Some(3))?))
+        }
+        "storageFsRecent" => {
+            let path = payload.pointer("/variables/path").and_then(|v| v.as_str());
+            if let Some(path) = path {
+                require_safe_rel(path)?;
+            }
+            Ok(json!(storage_fs::recent(
+                documents_dir,
+                path,
+                Some(20),
+                true
+            )?))
+        }
+        "storageFsPreview" => {
+            let path = graphql_path(payload, query);
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::preview(documents_dir, path, Some(500))?))
+        }
+        "storageFsChecksum" => {
+            let path = graphql_path(payload, query);
+            require_safe_rel(path)?;
+            Ok(json!(storage_fs::checksum_sha256(documents_dir, path)?))
+        }
+        "__schema" | "storageFsHealth" => Ok(json!({ "ok": true, "root": "files/" })),
+        _ => Err(format!(
+            "Supported fields: storageFsList, storageFsStat, storageFsExists, storageFsSearch, storageFsDiskUsage, storageFsTree, storageFsRecent, storageFsPreview, storageFsChecksum, storageFsHealth. Unknown field {field}."
+        )),
+    }
+}
+
+fn handle_graphql(documents_dir: &Path, body: &[u8]) -> Result<Value, String> {
+    let (payload, query) = graphql_payload(body)?;
+    if graphql_has_alias(&query) {
+        return Err("InvalidPath: GraphQL aliases are not allowed".into());
+    }
+    let mut fields = graphql_root_fields(&query);
+    if fields.is_empty() {
+        if query.contains("__schema") || query.contains("storageFsHealth") {
+            fields.push("storageFsHealth".into());
+        } else {
+            return Ok(json!({
+                "errors": [{
+                    "message": "Supported fields: storageFsList, storageFsStat, storageFsExists, storageFsSearch, storageFsDiskUsage, storageFsTree, storageFsRecent, storageFsPreview, storageFsChecksum, storageFsHealth."
+                }]
+            }));
+        }
+    }
+    if fields.len() > GRAPHQL_MAX_FIELDS {
+        return Err("InvalidPath: too many GraphQL operations in one request".into());
     }
 
-    Ok(json!({
-        "errors": [{
-            "message": "Supported fields: storageFsList, storageFsStat, storageFsExists, storageFsSearch, storageFsDiskUsage, storageFsTree, storageFsRecent, storageFsPreview, storageFsChecksum, storageFsHealth."
-        }]
-    }))
+    let mut data = serde_json::Map::new();
+    for field in fields {
+        let value = execute_graphql_field(documents_dir, &payload, &query, &field)?;
+        data.insert(field, value);
+    }
+    Ok(json!({ "data": data }))
 }
 
 pub fn handle_connection(
@@ -452,7 +593,7 @@ pub fn handle_connection(
         return;
     }
 
-    let auth_ok = presented_access_token(&headers, full_path)
+    let auth_ok = presented_access_token(&headers, method, full_path)
         .as_deref()
         .map(|t| session.is_valid(t))
         .unwrap_or(false);
@@ -519,6 +660,24 @@ pub fn handle_connection(
     }
 
     if method == "POST" && path == "/graphql" {
+        match graphql_operation_count(&body_bytes) {
+            Ok(ops) => {
+                for _ in 1..ops {
+                    if !limiter.check(&key) {
+                        write_json(
+                            &mut stream,
+                            "429 Too Many Requests",
+                            &json!({ "error": "rate limit exceeded" }),
+                        );
+                        return;
+                    }
+                }
+            }
+            Err(e) => {
+                write_err(&mut stream, &e);
+                return;
+            }
+        }
         match handle_graphql(documents_dir, &body_bytes) {
             Ok(v) => write_json(&mut stream, "200 OK", &v),
             Err(e) => write_err(&mut stream, &e),

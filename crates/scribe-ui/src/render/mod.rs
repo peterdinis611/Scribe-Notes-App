@@ -84,7 +84,7 @@ mod tests {
             ("settings.about.fileFormat", "Format"),
             ("settings.about.export", "Export"),
             ("settings.about.privacy", "Privacy"),
-            ("common.version", "Scribe 5.5.1"),
+            ("common.version", "Scribe 5.5.2"),
             ("settings.docs.pageTitle", "Docs"),
             ("settings.docs.pageDescription", "Desc"),
             ("settings.docs.searchPlaceholder", "Search"),

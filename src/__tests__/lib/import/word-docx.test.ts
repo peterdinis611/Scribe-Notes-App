@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   importTitleFromPath,
+  isLegacyWordDocPath,
   isWordDocxPath,
+  sanitizeWordHtml,
   titleFromWordHtml,
 } from '@/lib/import/word-docx'
 import { isOleWordDoc, isZipArchive } from '@/lib/fs/read-scoped-binary'
@@ -17,6 +19,18 @@ describe('word-docx import helpers', () => {
     expect(isWordDocxPath('/tmp/report.docx')).toBe(true)
     expect(isWordDocxPath('/tmp/report.DOCX')).toBe(true)
     expect(isWordDocxPath('/tmp/report.doc')).toBe(false)
+  })
+
+  it('detects legacy .doc paths', () => {
+    expect(isLegacyWordDocPath('/tmp/report.doc')).toBe(true)
+    expect(isLegacyWordDocPath('/tmp/report.docx')).toBe(false)
+  })
+
+  it('strips Office junk and empty images from Word HTML', () => {
+    expect(sanitizeWordHtml('<p>Ahoj</p><o:p></o:p><img src=""><img src="scribe-import-img://0">')).toContain(
+      'scribe-import-img://0',
+    )
+    expect(sanitizeWordHtml('<img src="">')).toBe('')
   })
 
   it('uses filename stem as fallback title', () => {

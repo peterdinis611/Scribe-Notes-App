@@ -230,18 +230,48 @@ export const pickAndImportFolder = async () => {
 export const expandImportPaths = (paths: string[]) =>
   invoke<string[]>('expand_import_paths', { paths })
 
+export type ConvertedTextFile = {
+  path: string
+  fileName: string
+  format: string
+  contentJson: string
+  preview?: string
+  encoding?: string
+  convertedEncoding?: boolean
+  truncated?: boolean
+  warning?: string | null
+  byteSize?: number
+}
+
+export const convertTextFileToTiptap = async (path: string) => {
+  const { readAntivirusPolicy } = await import('@/lib/antivirus/prefs')
+  return invoke<ConvertedTextFile>('convert_text_file_to_tiptap', {
+    path,
+    antivirusPolicy: readAntivirusPolicy(),
+  })
+}
+
+export const pickAndConvertTextFiles = async () => {
+  const { readAntivirusPolicy } = await import('@/lib/antivirus/prefs')
+  return invoke<ConvertedTextFile[] | null>('pick_and_convert_text_files', {
+    antivirusPolicy: readAntivirusPolicy(),
+  })
+}
+
 export const importFile = async (path: string) => {
   const [
     { isPagesPath, importPagesDocumentFromPath },
     { isNumbersPath, importNumbersDocumentFromPath },
     { isKeynotePath, importKeynoteDocumentFromPath },
     { isLegacyExcelPath },
+    { isWordDocxPath, isLegacyWordDocPath, importWordDocumentFromPath },
     { readAntivirusPolicy },
   ] = await Promise.all([
     import('@/lib/import/pages'),
     import('@/lib/import/numbers'),
     import('@/lib/import/keynote'),
     import('@/lib/import/excel-xlsx'),
+    import('@/lib/import/word-docx'),
     import('@/lib/antivirus/prefs'),
   ])
 
@@ -264,6 +294,12 @@ export const importFile = async (path: string) => {
 
   if (isKeynotePath(path)) {
     return importKeynoteDocumentFromPath(path)
+  }
+
+  if (isWordDocxPath(path) || isLegacyWordDocPath(path)) {
+    const { assertImportAllowedByAntivirus } = await import('@/lib/antivirus/scan-import')
+    await assertImportAllowedByAntivirus(path)
+    return importWordDocumentFromPath(path)
   }
 
   return cacheDocument(

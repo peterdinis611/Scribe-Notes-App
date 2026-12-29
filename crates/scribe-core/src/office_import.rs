@@ -1,7 +1,7 @@
-//! Minimal DOCX and XLSX readers that produce TipTap JSON.
+//! Office readers that produce TipTap JSON.
 //!
-//! This is deliberately a subset of the TypeScript importers: text, headings
-//! and sheet values only. No images, styling or formula evaluation.
+//! DOCX import lives in `docx_import` (headings, lists, tables, marks, images).
+//! XLSX stays a values-only sheet reader: no formula evaluation.
 
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Seek};
@@ -17,125 +17,7 @@ const MAX_SHEETS: usize = 15;
 const MAX_ROWS: usize = 400;
 const MAX_COLS: usize = 40;
 
-// ---------------------------------------------------------------- DOCX
-
-pub fn docx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
-    let mut archive = open_archive(bytes)?;
-    let xml = read_entry(&mut archive, "word/document.xml")?
-        .ok_or_else(|| "DOCX archive is missing word/document.xml".to_string())?;
-    docx_document_xml_to_tiptap(&xml)
-}
-
-/// Convert the raw `word/document.xml` payload of a DOCX file to TipTap JSON.
-pub fn docx_document_xml_to_tiptap(xml: &str) -> Result<String, String> {
-    Ok(doc_json(docx_nodes(xml)?))
-}
-
-fn docx_nodes(xml: &str) -> Result<Vec<Value>, String> {
-    let mut reader = new_reader(xml);
-    let mut nodes: Vec<Value> = Vec::new();
-    let mut in_paragraph = false;
-    let mut in_text = false;
-    let mut text = String::new();
-    let mut style: Option<String> = None;
-
-    loop {
-        match read_event(&mut reader, "word/document.xml")? {
-            Event::Start(tag) => match local_name(tag.name().as_ref()) {
-                "p" => {
-                    in_paragraph = true;
-                    text.clear();
-                    style = None;
-                }
-                "t" => in_text = true,
-                "pStyle" => style = attribute(&tag, "val"),
-                "tab" if in_paragraph => text.push('\t'),
-                "br" | "cr" if in_paragraph => text.push('\n'),
-                _ => {}
-            },
-            Event::Empty(tag) => match local_name(tag.name().as_ref()) {
-                "p" => nodes.push(json!({ "type": "paragraph" })),
-                "pStyle" => style = attribute(&tag, "val"),
-                "tab" if in_paragraph => text.push('\t'),
-                "br" | "cr" if in_paragraph => text.push('\n'),
-                _ => {}
-            },
-            Event::End(tag) => match local_name(tag.name().as_ref()) {
-                "p" => {
-                    if in_paragraph {
-                        nodes.push(docx_block(&text, style.as_deref()));
-                    }
-                    in_paragraph = false;
-                    in_text = false;
-                    text.clear();
-                    style = None;
-                }
-                "t" => in_text = false,
-                _ => {}
-            },
-            Event::Text(chunk) if in_paragraph && in_text => {
-                text.push_str(&chunk.xml10_content());
-            }
-            Event::GeneralRef(entity) if in_paragraph && in_text => {
-                text.push_str(&resolve_entity(&entity));
-            }
-            Event::Eof => break,
-            _ => {}
-        }
-    }
-
-    Ok(nodes)
-}
-
-fn docx_block(text: &str, style: Option<&str>) -> Value {
-    if text.trim().is_empty() {
-        return json!({ "type": "paragraph" });
-    }
-
-    if let Some(level) = heading_level(style) {
-        return json!({
-            "type": "heading",
-            "attrs": { "level": level },
-            "content": [{ "type": "text", "text": text.replace('\n', " ").trim() }],
-        });
-    }
-
-    json!({ "type": "paragraph", "content": inline_content(text) })
-}
-
-/// Word style ids such as `Heading2`, `heading 2` or `Title` map to a level.
-fn heading_level(style: Option<&str>) -> Option<i64> {
-    let style = style?;
-    let normalized: String = style
-        .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect();
-
-    if normalized == "title" {
-        return Some(1);
-    }
-    if normalized == "subtitle" {
-        return Some(2);
-    }
-
-    let digits = normalized.strip_prefix("heading")?;
-    digits.parse::<i64>().ok().map(|level| level.clamp(1, 6))
-}
-
-/// Split soft line breaks into TipTap `hardBreak` nodes.
-fn inline_content(text: &str) -> Vec<Value> {
-    let mut nodes = Vec::new();
-    for (index, part) in text.split('\n').enumerate() {
-        if index > 0 {
-            nodes.push(json!({ "type": "hardBreak" }));
-        }
-        if !part.is_empty() {
-            nodes.push(json!({ "type": "text", "text": part }));
-        }
-    }
-    nodes
-}
+pub use crate::docx_import::{docx_bytes_to_tiptap, docx_document_xml_to_tiptap};
 
 // ---------------------------------------------------------------- XLSX
 
@@ -197,7 +79,8 @@ pub fn xlsx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 
 // ---------------------------------------------------------------- CSV / TSV
 
-/// Convert CSV or TSV bytes (UTF-8 / UTF-8 BOM) into a TipTap document with one table.
+/// Convert CSV or TSV bytes into a TipTap document with one table.
+/// Accepts UTF-8 and, with the `unicode` feature, Windows-1250 and similar encodings.
 pub fn csv_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
     let text = decode_tabular_text(bytes)?;
     csv_text_to_tiptap(&text, None)
@@ -318,9 +201,11 @@ fn decode_tabular_text(bytes: &[u8]) -> Result<String, String> {
     } else {
         bytes
     };
-    String::from_utf8(trimmed.to_vec()).map_err(|_| {
-        "CSV must be UTF-8 (save as UTF-8 CSV from Excel / Numbers)".to_string()
-    })
+    let probe = &trimmed[..trimmed.len().min(8 * 1024)];
+    if probe.contains(&0) {
+        return Err("File looks binary — not imported as CSV".into());
+    }
+    Ok(crate::decode_bytes(trimmed))
 }
 
 fn detect_csv_delimiter(text: &str) -> char {
@@ -493,7 +378,7 @@ fn sheet_rows_to_table(rows: &[Vec<String>]) -> Option<Value> {
 }
 
 fn parse_shared_strings(xml: &str) -> Result<Vec<String>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut strings = Vec::new();
     let mut current = String::new();
     let mut in_item = false;
@@ -531,7 +416,7 @@ fn parse_shared_strings(xml: &str) -> Result<Vec<String>, String> {
 
 /// Sheet name plus the relationship id pointing at the worksheet part.
 fn parse_workbook_sheets(xml: &str) -> Result<Vec<(String, Option<String>)>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut sheets = Vec::new();
 
     loop {
@@ -553,7 +438,7 @@ fn parse_workbook_sheets(xml: &str) -> Result<Vec<(String, Option<String>)>, Str
 }
 
 fn parse_relationships(xml: &str) -> Result<HashMap<String, String>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut map = HashMap::new();
 
     loop {
@@ -587,7 +472,7 @@ fn sheet_entry_path(target: &str) -> String {
 }
 
 fn parse_sheet_rows(xml: &str, shared: &[String]) -> Result<Vec<Vec<String>>, String> {
-    let mut reader = new_reader(xml);
+    let mut reader = new_reader(xml)?;
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut row: Vec<String> = Vec::new();
     let mut in_row = false;
@@ -706,10 +591,11 @@ fn read_entry<R: Read + Seek>(
     Ok(Some(crate::enhance::decode_bytes(&buffer)))
 }
 
-fn new_reader(xml: &str) -> Reader<&[u8]> {
+fn new_reader(xml: &str) -> Result<Reader<&[u8]>, String> {
+    crate::xml_safety::reject_xml_dtd(xml)?;
     let mut reader = Reader::from_str(xml);
     reader.config_mut().check_end_names = false;
-    reader
+    Ok(reader)
 }
 
 fn read_event<'a>(reader: &mut Reader<&'a [u8]>, part: &str) -> Result<Event<'a>, String> {
@@ -778,48 +664,8 @@ mod tests {
         writer.finish().unwrap().into_inner()
     }
 
-    const DOCUMENT_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>
-    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Prvá kapitola</w:t></w:r></w:p>
-    <w:p><w:r><w:t xml:space="preserve">Ahoj </w:t></w:r><w:r><w:t>svet &amp; spol.</w:t></w:r></w:p>
-    <w:p/>
-    <w:p><w:r><w:t>Riadok</w:t><w:br/><w:t>druhý</w:t></w:r></w:p>
-  </w:body>
-</w:document>"#;
-
-    #[test]
-    fn docx_paragraphs_and_headings() {
-        let json = docx_bytes_to_tiptap(&zip_with(&[("word/document.xml", DOCUMENT_XML)])).unwrap();
-        let doc: Value = serde_json::from_str(&json).unwrap();
-        let nodes = doc["content"].as_array().unwrap();
-
-        assert_eq!(nodes.len(), 4);
-        assert_eq!(nodes[0]["type"], "heading");
-        assert_eq!(nodes[0]["attrs"]["level"], 1);
-        assert_eq!(nodes[0]["content"][0]["text"], "Prvá kapitola");
-
-        assert_eq!(nodes[1]["type"], "paragraph");
-        assert_eq!(nodes[1]["content"][0]["text"], "Ahoj svet & spol.");
-
-        assert_eq!(nodes[2]["type"], "paragraph");
-        assert!(nodes[2].get("content").is_none());
-
-        let breaks = nodes[3]["content"].as_array().unwrap();
-        assert_eq!(breaks[0]["text"], "Riadok");
-        assert_eq!(breaks[1]["type"], "hardBreak");
-        assert_eq!(breaks[2]["text"], "druhý");
-    }
-
-    #[test]
-    fn docx_without_document_part_fails() {
-        let error = docx_bytes_to_tiptap(&zip_with(&[("word/styles.xml", "<x/>")])).unwrap_err();
-        assert!(error.contains("word/document.xml"));
-    }
-
     #[test]
     fn non_zip_bytes_fail() {
-        assert!(docx_bytes_to_tiptap(b"plain text").is_err());
         assert!(xlsx_bytes_to_tiptap(b"plain text").is_err());
     }
 
@@ -855,16 +701,6 @@ mod tests {
         let json = csv_text_to_tiptap("A\tB\n1\t2\n", None).unwrap();
         let doc: Value = serde_json::from_str(&json).unwrap();
         assert_eq!(doc["content"][0]["type"], "table");
-    }
-
-    #[test]
-    fn empty_docx_body_yields_empty_doc() {
-        let json = docx_bytes_to_tiptap(&zip_with(&[(
-            "word/document.xml",
-            "<w:document><w:body/></w:document>",
-        )]))
-        .unwrap();
-        assert_eq!(json, EMPTY_DOC_JSON);
     }
 
     #[test]
@@ -941,16 +777,6 @@ mod tests {
         assert_eq!(column_index("Z9"), 25);
         assert_eq!(column_index("AA1"), 26);
         assert_eq!(column_index("BC12"), 54);
-    }
-
-    #[test]
-    fn heading_styles_map_to_levels() {
-        assert_eq!(heading_level(Some("Heading1")), Some(1));
-        assert_eq!(heading_level(Some("heading 3")), Some(3));
-        assert_eq!(heading_level(Some("Heading9")), Some(6));
-        assert_eq!(heading_level(Some("Title")), Some(1));
-        assert_eq!(heading_level(Some("BodyText")), None);
-        assert_eq!(heading_level(None), None);
     }
 
     #[test]

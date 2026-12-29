@@ -673,6 +673,8 @@ pub fn run() {
             commands::import_export::pick_and_import_folder,
             commands::import_export::expand_import_paths,
             commands::import_export::import_file,
+            commands::import_export::convert_text_file_to_tiptap,
+            commands::import_export::pick_and_convert_text_files,
             commands::import_export::prepare_pages_import,
             commands::import_export::prepare_numbers_import,
             commands::import_export::prepare_keynote_import,
@@ -722,9 +724,14 @@ pub fn run() {
             commands::import_export::force_save_document,
             commands::import_export::normalize_clipboard_html,
             commands::images::save_document_image,
+            commands::images::save_document_image_from_path,
+            commands::images::pick_document_image_paths,
+            commands::images::expand_dropped_image_paths,
             commands::images::remove_image_background,
+            commands::images::convert_image_files,
             commands::images::list_library_assets,
             commands::images::delete_library_asset,
+            commands::images::delete_library_asset_folder,
             commands::system::get_backend_stats,
             commands::system::flush_pending_writes,
             commands::system::reconcile_storage,
@@ -774,6 +781,7 @@ pub fn run() {
                     if lower.ends_with(".scribe")
                         || lower.ends_with(".scribe.json")
                         || lower.ends_with(".docx")
+                        || lower.ends_with(".doc")
                         || lower.ends_with(".xlsx")
                         || lower.ends_with(".xlsm")
                         || lower.ends_with(".csv")

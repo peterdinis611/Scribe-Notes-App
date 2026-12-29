@@ -4,9 +4,29 @@ description = "Allow delete_library_asset"
 commands.allow = ["delete_library_asset"]
 
 [[permission]]
+identifier = "allow-delete-library-asset-folder"
+description = "Allow delete_library_asset_folder"
+commands.allow = ["delete_library_asset_folder"]
+
+[[permission]]
+identifier = "allow-expand-dropped-image-paths"
+description = "Allow expand_dropped_image_paths"
+commands.allow = ["expand_dropped_image_paths"]
+
+[[permission]]
 identifier = "allow-list-library-assets"
 description = "Allow list_library_assets"
 commands.allow = ["list_library_assets"]
+
+[[permission]]
+identifier = "allow-pick-document-image-paths"
+description = "Allow pick_document_image_paths"
+commands.allow = ["pick_document_image_paths"]
+
+[[permission]]
+identifier = "allow-convert-image-files"
+description = "Allow convert_image_files"
+commands.allow = ["convert_image_files"]
 
 [[permission]]
 identifier = "allow-remove-image-background"
@@ -18,12 +38,22 @@ identifier = "allow-save-document-image"
 description = "Allow save_document_image"
 commands.allow = ["save_document_image"]
 
+[[permission]]
+identifier = "allow-save-document-image-from-path"
+description = "Allow save_document_image_from_path"
+commands.allow = ["save_document_image_from_path"]
+
 [[set]]
 identifier = "group-images"
 description = "Command group: images"
 permissions = [
   "allow-delete-library-asset",
+  "allow-delete-library-asset-folder",
+  "allow-expand-dropped-image-paths",
   "allow-list-library-assets",
+  "allow-pick-document-image-paths",
+  "allow-convert-image-files",
   "allow-remove-image-background",
   "allow-save-document-image",
+  "allow-save-document-image-from-path",
 ]

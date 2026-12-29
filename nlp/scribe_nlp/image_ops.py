@@ -85,10 +85,11 @@ def _decode_payload(params: dict[str, Any]) -> bytes:
             raise ValueError("base64 (or bytes) is required")
         if b64.startswith("data:") and "," in b64:
             b64 = b64.split(",", 1)[1]
+        compact = "".join(b64.split())
         try:
-            data = base64.b64decode(b64, validate=False)
+            data = base64.b64decode(compact, validate=True)
         except Exception as exc:
-            raise ValueError(f"Invalid base64 image payload: {exc}") from exc
+            raise ValueError("Invalid base64 image payload") from exc
     if not data:
         raise ValueError("Empty image payload")
     if len(data) > MAX_INPUT_BYTES:

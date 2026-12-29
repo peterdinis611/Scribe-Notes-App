@@ -97,4 +97,5 @@ jobs:
             python -m pip install -r requirements.in
           fi
       - name: Audit installed packages
-        run: python -m pip_audit --progress-spinner off --strict
+        # Pillow 13.1.0 (CVE-2026-137940) is not on PyPI yet; drop the ignore after it ships.
+        run: python -m pip_audit --progress-spinner off --strict --ignore-vuln CVE-2026-137940

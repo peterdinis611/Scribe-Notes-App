@@ -21,9 +21,14 @@ import {
 } from '@/lib/import/word-images'
 
 const DOCX_EXTENSION = /\.docx$/i
+const LEGACY_DOC_EXTENSION = /\.doc$/i
 
 export function isWordDocxPath(path: string) {
   return DOCX_EXTENSION.test(path)
+}
+
+export function isLegacyWordDocPath(path: string) {
+  return LEGACY_DOC_EXTENSION.test(path) && !DOCX_EXTENSION.test(path)
 }
 
 export { importTitleFromPath, titleFromHtml as titleFromWordHtml }
@@ -31,6 +36,57 @@ export { importTitleFromPath, titleFromHtml as titleFromWordHtml }
 function yieldToMain() {
   return new Promise<void>((resolve) => {
     window.setTimeout(resolve, 0)
+  })
+}
+
+const MAMMOTH_STYLE_MAP = [
+  "p[style-name='Title'] => h1:fresh",
+  "p[style-name='Subtitle'] => h2:fresh",
+  "p[style-name='Heading 1'] => h1:fresh",
+  "p[style-name='Heading 2'] => h2:fresh",
+  "p[style-name='Heading 3'] => h3:fresh",
+  "p[style-name='heading 1'] => h1:fresh",
+  "p[style-name='heading 2'] => h2:fresh",
+  "p[style-name='heading 3'] => h3:fresh",
+  "r[style-name='Strong'] => strong",
+  "r[style-name='Emphasis'] => em",
+]
+
+/** Make Mammoth HTML safe for TipTap: unwrap junk, keep tables/lists/images. */
+export function sanitizeWordHtml(html: string): string {
+  return html
+    .replace(/<\/?(?:o|w|v|m):[^>]*>/gi, '')
+    .replace(/<a\b([^>]*)>\s*<\/a>/gi, '')
+    .replace(/<img\b([^>]*?)\/?>/gi, (_match, attrs: string) => {
+      const src = /(?:^|\s)src\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs)
+      const value = src?.[2] ?? src?.[3] ?? src?.[4] ?? ''
+      if (!value.trim()) return ''
+      return `<img${attrs}>`
+    })
+    .replace(/<table\b/gi, '<table')
+    .trim()
+}
+
+function htmlToPlainDocJson(html: string): string {
+  const text = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|h[1-6]|li|tr|div)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+  if (!text) return EMPTY_DOC_JSON
+
+  return JSON.stringify({
+    type: 'doc',
+    content: text.split(/\n{2,}/).map((paragraph) => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text: paragraph.replace(/\s+/g, ' ').trim() }],
+    })),
   })
 }
 
@@ -56,6 +112,7 @@ export async function convertDocxBytesToContentJson(bytes: Uint8Array): Promise<
     { arrayBuffer },
     {
       ignoreEmptyParagraphs: false,
+      styleMap: MAMMOTH_STYLE_MAP,
       convertImage: mammoth.images.imgElement(async (image) => {
         const token = createImportImageToken(nextImageIndex)
         nextImageIndex += 1
@@ -68,7 +125,7 @@ export async function convertDocxBytesToContentJson(bytes: Uint8Array): Promise<
     },
   )
 
-  const html = result.value
+  const html = sanitizeWordHtml(result.value)
   if (!html.trim()) {
     return {
       html: '',
@@ -79,37 +136,40 @@ export async function convertDocxBytesToContentJson(bytes: Uint8Array): Promise<
 
   await yieldToMain()
 
-  const extensions = getImportExtensions()
-  const doc = generateJSON(`<div class="document-content">${html}</div>`, extensions)
-
-  return {
-    html,
-    contentJson: normalizeDocJson(doc),
-    pendingImages,
+  try {
+    const extensions = getImportExtensions()
+    const doc = generateJSON(`<div class="document-content">${html}</div>`, extensions)
+    return {
+      html,
+      contentJson: normalizeDocJson(doc),
+      pendingImages,
+    }
+  } catch {
+    return {
+      html,
+      contentJson: htmlToPlainDocJson(html),
+      pendingImages,
+    }
   }
 }
 
-async function importLegacyWordViaRust(path: string): Promise<Document> {
+async function importWordViaRust(path: string): Promise<Document> {
   return cacheDocument(await invoke<Document>('import_file', { path }))
 }
 
 export async function importWordDocumentFromPath(path: string): Promise<Document> {
+  if (isLegacyWordDocPath(path)) {
+    return importWordViaRust(path)
+  }
+
   const bytes = await readScopedBinaryFile(path)
 
   if (bytes.length === 0) {
     throw new Error('Súbor sa nepodarilo prečítať alebo je prázdny.')
   }
 
-  if (isOleWordDoc(bytes)) {
-    throw new Error(
-      'Toto je starý formát Word (.doc). Uložte ho v Microsoft Word ako .docx a skúste znova.',
-    )
-  }
-
-  if (!isZipArchive(bytes)) {
-    throw new Error(
-      'Súbor nie je platný dokument Word (.docx). Otvorte ho vo Worde a uložte ako .docx.',
-    )
+  if (isOleWordDoc(bytes) || !isZipArchive(bytes)) {
+    return importWordViaRust(path)
   }
 
   const fallbackTitle = importTitleFromPath(path, 'Import z Wordu')
@@ -144,6 +204,6 @@ export async function importWordDocumentFromPath(path: string): Promise<Document
       }),
     )
   } catch {
-    return importLegacyWordViaRust(path)
+    return importWordViaRust(path)
   }
 }

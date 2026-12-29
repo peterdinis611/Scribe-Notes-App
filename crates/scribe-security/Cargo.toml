@@ -1,0 +1,12 @@
+[package]
+name = "scribe-security"
+version = "5.5.2"
+edition = "2021"
+rust-version = "1.89.0"
+license = "MIT"
+authors = ["Peter Dinis"]
+description = "Path gates, keychain secrets, and loopback token protection for Scribe"
+
+[dependencies]
+keyring = "3"
+scribe-guard = { path = "../scribe-guard" }

@@ -12,8 +12,7 @@ const JS_RICH_NODE_TYPES = new Set([
   'lottieAnimation',
   'model3d',
   'paintPad',
-  'mathBlock',
-  'mathInline',
+  // mathInline / mathBlock: rendered via scribe-math in Rust HTML
   'image',
 ])
 

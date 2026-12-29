@@ -38,6 +38,8 @@ Scribe is a local-first notes app. This document summarizes the threat model and
 
 ## Path access
 
+Shared path confinement lives in `crates/scribe-security` (`PathAccessGate`, `safe_join_under`). Tauri resolves documents / app-data / temp roots and then validates through that crate.
+
 - Reads/writes outside the documents dir, app data, and temp require a path that was granted by a **native file picker or drag-and-drop** in Rust.
 - Prefer `pick_and_grant_path` / `pick_and_grant_save_path` / `pick_and_import_file` / `pick_and_import_folder`.
 - Grant matching is prefix-of-granted-root only (no reverse-prefix privilege escalation).
@@ -83,7 +85,14 @@ Scribe is a local-first notes app. This document summarizes the threat model and
 
 - Spawned with `env_clear()` + allowlisted env (`PATH` = interpreter dir only, `PYTHONPATH`, temp, HF cache under temp).
 - Real `HOME` is **not** forwarded — sandbox home under `$TMPDIR/scribe-nlp-home`.
-- `SCRIBE_NLP_SANDBOX=1` arms a Python `builtins.open` deny-list for Scribe DB / SSH / keychain paths.
+- `SCRIBE_NLP_SANDBOX=1` arms Python `open` / `io.open` / `os.open` deny-lists for Scribe DB / SSH / keychain paths.
+- Sidecar XML import rejects `DOCTYPE` / `ENTITY` declarations (same policy as Rust).
+- Files API calls from the sidecar are loopback-only, send the current bearer token, and refuse redirects. Tauri injects the live Files API URL; webview `baseUrl` is ignored.
+- Local LLM HTTP is loopback-only, rejects credentials in the URL, refuses redirects, and caps response size.
+- RPC `sourcePath` must be an absolute local file and cannot target sensitive paths.
+- JSON-RPC stdin lines are capped (8 MiB) with a bounded read.
+- DOCX extract rejects zip-slip member names and oversized compression ratios.
+- `python-ui` HTML builder escapes plain string children.
 - macOS: optional Seatbelt via `SCRIBE_NLP_SEATBELT=1` (`sandbox-exec`); `SCRIBE_NLP_NO_SEATBELT=1` disables.
 - `PYTHONNOUSERSITE=1`, working directory = script dir.
 

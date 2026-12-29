@@ -413,7 +413,12 @@ const TEMPLATE: &str = r##"<!DOCTYPE html>
 
     function newId() {
       if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-      return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      const bytes = new Uint8Array(16);
+      if (window.crypto && crypto.getRandomValues) {
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      return Date.now().toString(36);
     }
 
     // ---- Tags ------------------------------------------------------------

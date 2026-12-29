@@ -149,7 +149,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -160,7 +160,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -171,13 +171,12 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "app"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "dirs 6.0.0",
  "fontdb",
- "keyring",
  "log",
  "notify",
  "objc2",
@@ -193,10 +192,10 @@ dependencies = [
  "scribe-capture",
  "scribe-core",
  "scribe-export",
- "scribe-guard",
  "scribe-images",
  "scribe-logging",
  "scribe-math",
+ "scribe-security",
  "scribe-sync",
  "scribe-toast",
  "scribe-ui",
@@ -215,6 +214,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-persisted-scope",
  "tauri-plugin-positioner",
+ "unicode-normalization",
  "uuid",
  "zip",
 ]
@@ -1476,7 +1476,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -1707,7 +1707,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3343,7 +3343,7 @@ dependencies = [
  "png",
  "serde",
  "thiserror 2.0.21",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3460,7 +3460,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3494,7 +3494,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 3.5.0",
+ "proc-macro-crate 1.3.1",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -4529,7 +4529,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4661,7 +4661,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scribe-agent"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "regex",
@@ -4673,7 +4673,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-ai"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "regex",
  "serde",
@@ -4682,7 +4682,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-apis"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4692,7 +4692,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-audit"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "hex",
@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-capture"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4714,18 +4714,19 @@ dependencies = [
 
 [[package]]
 name = "scribe-cli"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "clap",
  "scribe-core",
  "scribe-export",
+ "scribe-math",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "scribe-core"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -4743,6 +4744,7 @@ dependencies = [
  "regex",
  "rusqlite",
  "scribe-ai",
+ "scribe-math",
  "scribe-video",
  "serde",
  "serde_json",
@@ -4756,7 +4758,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-export"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "regex",
@@ -4769,7 +4771,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-guard"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "regex",
@@ -4777,14 +4779,14 @@ dependencies = [
 
 [[package]]
 name = "scribe-images"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "image",
 ]
 
 [[package]]
 name = "scribe-logging"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "fern",
@@ -4795,14 +4797,14 @@ dependencies = [
 
 [[package]]
 name = "scribe-math"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "scribe-mcp"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -4813,6 +4815,7 @@ dependencies = [
  "scribe-audit",
  "scribe-capture",
  "scribe-core",
+ "scribe-math",
  "scribe-sync",
  "scribe-toast",
  "scribe-ui",
@@ -4826,8 +4829,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "scribe-security"
+version = "5.5.2"
+dependencies = [
+ "keyring",
+ "scribe-guard",
+]
+
+[[package]]
 name = "scribe-sync"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "dirs 6.0.0",
  "log",
@@ -4839,7 +4850,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-toast"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4847,7 +4858,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-ui"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "chrono",
  "dioxus",
@@ -4865,7 +4876,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-video"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4873,7 +4884,7 @@ dependencies = [
 
 [[package]]
 name = "scribe-websockets"
-version = "5.5.1"
+version = "5.5.2"
 dependencies = [
  "http",
  "serde",
@@ -4976,9 +4987,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -5228,7 +5239,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5916,10 +5927,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6304,7 +6315,7 @@ dependencies = [
  "png",
  "serde",
  "thiserror 2.0.21",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6386,7 +6397,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6848,7 +6859,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6869,7 +6880,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
  "raw-window-handle",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
  "windows-version",
 ]
 
@@ -7248,7 +7259,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -7384,9 +7395,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "2da099b19fd41254aef284ef9072100ec53f8f456bad64bd819155c333253b0b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -7419,9 +7430,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "c7c03dd632319a517712c52b4839b3ea69b4fe702dc4d695886db808dc5307bd"
 dependencies = [
  "proc-macro-crate 3.5.0",
  "proc-macro2",

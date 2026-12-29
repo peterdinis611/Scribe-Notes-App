@@ -10,8 +10,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  evaluateMathExpression,
+  canUseNativeMath,
+  evaluateMathExpressionLocal,
   evaluateMathExpressionPreferNative,
+  getCachedMathEvaluation,
   MATH_EXAMPLES,
   type MathEvaluation,
 } from '@/lib/math'
@@ -28,7 +30,7 @@ export function MathExpressionDialogHost() {
   const [value, setValue] = useState('')
   const deferred = useDeferredValue(value)
   const [evaluation, setEvaluation] = useState<MathEvaluation>(() =>
-    evaluateMathExpression(''),
+    evaluateMathExpressionLocal(''),
   )
 
   useEffect(() => {
@@ -43,8 +45,12 @@ export function MathExpressionDialogHost() {
 
   useEffect(() => {
     let cancelled = false
-    // Instant local preview, then prefer scribe-math when Tauri is up.
-    setEvaluation(evaluateMathExpression(deferred))
+    const cached = getCachedMathEvaluation(deferred)
+    if (cached) {
+      setEvaluation(cached)
+    } else if (!canUseNativeMath()) {
+      setEvaluation(evaluateMathExpressionLocal(deferred))
+    }
     void evaluateMathExpressionPreferNative(deferred).then((next) => {
       if (!cancelled) setEvaluation(next)
     })

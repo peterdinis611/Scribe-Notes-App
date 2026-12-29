@@ -8,6 +8,7 @@ import {
   Compass,
   Copy,
   FileDown,
+  FileImage,
   FileText,
   Focus,
   BookOpen,
@@ -691,6 +692,18 @@ export function CommandPalette() {
               else toast.info(t('structuredPdf.exportCancelled'))
             })
             .catch((error) => toast.error(t('structuredPdf.exportError'), String(error)))
+        },
+      },
+      {
+        type: 'action',
+        id: 'convert-images',
+        label: t('commandPalette.convertImages'),
+        hint: t('commandPalette.convertImagesHint'),
+        icon: <FileImage className="h-4 w-4" />,
+        run: () => {
+          void import('@/lib/image-convert-dialog').then(({ openImageConvertDialog }) =>
+            openImageConvertDialog(),
+          )
         },
       },
       {

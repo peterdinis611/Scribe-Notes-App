@@ -18,6 +18,17 @@ DEFAULT_OPENAI_BASE_URL = "http://127.0.0.1:1234"
 DEFAULT_TIMEOUT_S = 90.0
 STATUS_TIMEOUT_S = 3.0
 MAX_PROMPT_CHARS = 24_000
+MAX_HTTP_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_STREAM_LINE_BYTES = 256 * 1024
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        raise RuntimeError("LLM redirects are not allowed")
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 PROVIDER_OLLAMA = "ollama"
 PROVIDER_OPENAI = "openai_compatible"
@@ -44,8 +55,10 @@ def normalize_base_url(raw: str | None, *, provider: str | None = None) -> str:
     parsed = urlparse(value)
     if parsed.scheme not in {"http", "https"}:
         raise ValueError("LLM base URL must be http(s)")
+    if parsed.username or parsed.password:
+        raise ValueError("LLM base URL must not include credentials")
     host = (parsed.hostname or "").lower()
-    if host not in {"127.0.0.1", "localhost", "::1"}:
+    if host not in _LOOPBACK_HOSTS:
         raise ValueError("LLM base URL must target localhost (privacy)")
     return value
 
@@ -320,13 +333,18 @@ def _http_json(
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read().decode("utf-8")
+        with _OPENER.open(request, timeout=timeout) as response:
+            raw_bytes = response.read(MAX_HTTP_RESPONSE_BYTES + 1)
+            if len(raw_bytes) > MAX_HTTP_RESPONSE_BYTES:
+                raise RuntimeError("LLM response exceeds size limit")
+            raw = raw_bytes.decode("utf-8")
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:400]
+        detail = error.read(401).decode("utf-8", errors="replace")[:400]
         raise RuntimeError(f"LLM HTTP {error.code}: {detail or error.reason}") from error
     except urllib.error.URLError as error:
         raise RuntimeError(f"LLM unreachable: {error.reason}") from error
+    except RuntimeError:
+        raise
 
     if not raw.strip():
         return {}
@@ -352,11 +370,13 @@ def _http_ollama_stream(
     )
     parts: list[str] = []
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             while True:
-                raw_line = response.readline()
+                raw_line = response.readline(MAX_STREAM_LINE_BYTES + 1)
                 if not raw_line:
                     break
+                if len(raw_line) > MAX_STREAM_LINE_BYTES:
+                    raise RuntimeError("LLM stream line exceeds size limit")
                 line = raw_line.decode("utf-8", errors="replace").strip()
                 if not line:
                     continue
@@ -375,10 +395,12 @@ def _http_ollama_stream(
                 if payload.get("done") is True:
                     break
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:400]
+        detail = error.read(401).decode("utf-8", errors="replace")[:400]
         raise RuntimeError(f"LLM HTTP {error.code}: {detail or error.reason}") from error
     except urllib.error.URLError as error:
         raise RuntimeError(f"LLM unreachable: {error.reason}") from error
+    except RuntimeError:
+        raise
 
     return "".join(parts).strip()
 
@@ -399,11 +421,13 @@ def _http_openai_stream(
     )
     parts: list[str] = []
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             while True:
-                raw_line = response.readline()
+                raw_line = response.readline(MAX_STREAM_LINE_BYTES + 1)
                 if not raw_line:
                     break
+                if len(raw_line) > MAX_STREAM_LINE_BYTES:
+                    raise RuntimeError("LLM stream line exceeds size limit")
                 line = raw_line.decode("utf-8", errors="replace").strip()
                 if not line or line.startswith(":"):
                     continue
@@ -428,9 +452,11 @@ def _http_openai_stream(
                     if on_chunk is not None:
                         on_chunk(piece)
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:400]
+        detail = error.read(401).decode("utf-8", errors="replace")[:400]
         raise RuntimeError(f"LLM HTTP {error.code}: {detail or error.reason}") from error
     except urllib.error.URLError as error:
         raise RuntimeError(f"LLM unreachable: {error.reason}") from error
+    except RuntimeError:
+        raise
 
     return "".join(parts).strip()

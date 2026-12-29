@@ -12,6 +12,7 @@ import {
   CornerDownRight,
   Ellipsis,
   FilePlus2,
+  FileSpreadsheet,
   BookMarked,
   Highlighter,
   ImagePlus,
@@ -88,6 +89,7 @@ import {
 import { insertBlock } from '@/lib/editor/block-registry'
 import { createCustomBlockFromEditor, insertBlockSnippet } from '@/lib/editor/block-snippets'
 import { insertEmptyLottieBlock, insertEmptyModel3dBlock, insertEmptyPaintPad, pickDocumentMediaFiles } from '@/lib/editor/image-utils'
+import { pickAndInsertTextFiles } from '@/lib/editor/insert-text-file'
 import { insertBulletList, insertOrderedList, insertTaskList } from '@/lib/editor/list-commands'
 import { PARAGRAPH_STYLES, applyParagraphStyle, type ParagraphStyleId } from '@/lib/editor/paragraph-styles'
 import { promptAndApplyEditorLink } from '@/lib/editor/link-prompt'
@@ -158,6 +160,15 @@ export function ToolbarRibbon({
   async function handlePickImage() {
     const files = await pickDocumentMediaFiles()
     if (files.length) await onInsertImages(files)
+  }
+
+  async function handlePickTextFiles() {
+    try {
+      const count = await pickAndInsertTextFiles(editor)
+      if (count > 0) toast.success(t('fileDrop.filesInserted', { count }))
+    } catch (error) {
+      toast.error(t('fileDrop.filesInsertError'), String(error))
+    }
   }
 
   async function handleScanBarcode() {
@@ -297,6 +308,10 @@ export function ToolbarRibbon({
             <DropdownMenuItem onClick={() => insertEmptyLottieBlock(editor)}>{t('toolbar.actions.lottie')}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => insertEmptyModel3dBlock(editor)}>{t('toolbar.actions.model3d')}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => insertEmptyPaintPad(editor)}>{t('toolbar.actions.paint')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void handlePickTextFiles()}>
+              <FileSpreadsheet className="h-4 w-4" />
+              {t('toolbar.actions.textFile')}
+            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
             <p className="toolbar-section-menu-label">{t('toolbar.actions.insertStructure')}</p>

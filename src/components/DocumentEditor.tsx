@@ -89,7 +89,8 @@ import { getEditorMarkdown, parseMarkdownToContentJson } from '@/lib/editor/mark
 import type { DocumentOutlineItem } from '@/lib/editor/document-outline'
 import { jumpToMarkdownOutlineItem } from '@/lib/editor/markdown-outline'
 import { recallEditorSession } from '@/lib/editor/editor-session'
-import { insertDocumentMediaFromFiles } from '@/lib/editor/image-utils'
+import { insertDocumentImagesFromPaths, insertDocumentMediaFromFiles } from '@/lib/editor/image-utils'
+import { insertTextFilesFromPaths } from '@/lib/editor/insert-text-file'
 import { printDocumentFromContent } from '@/lib/export/print-document'
 import { navigateViaWikiLink } from '@/lib/navigation'
 import { noteCaught } from '@/lib/debug'
@@ -159,9 +160,13 @@ export function DocumentEditor() {
   const handleInsertImages = useCallback(
     async (files: File[], pos?: number) => {
       if (!editorRef.current || !activeId) return
-      await insertDocumentMediaFromFiles(editorRef.current, activeId, files, pos)
+      try {
+        await insertDocumentMediaFromFiles(editorRef.current, activeId, files, pos)
+      } catch (error) {
+        toast.error(t('image.uploadError'), String(error))
+      }
     },
-    [activeId],
+    [activeId, t],
   )
 
   const insertImagesRef = useRef(handleInsertImages)
@@ -240,17 +245,39 @@ export function DocumentEditor() {
     void (async () => {
       const { takePendingVideoInsert } = await import('@/lib/editor/pending-video-insert')
       const pending = takePendingVideoInsert(activeId)
-      if (!pending) return
-      editor
-        .chain()
-        .focus()
-        .insertVideo({
-          src: pending.path,
-          caption: pending.title ?? null,
-          libraryVideoId: pending.libraryVideoId ?? null,
-        })
-        .run()
-      toast.success(t('toasts.localVideoInserted'))
+      if (pending) {
+        editor
+          .chain()
+          .focus()
+          .insertVideo({
+            src: pending.path,
+            caption: pending.title ?? null,
+            libraryVideoId: pending.libraryVideoId ?? null,
+          })
+          .run()
+        toast.success(t('toasts.localVideoInserted'))
+      }
+      const { takePendingImageInsert } = await import('@/lib/editor/pending-image-insert')
+      const pendingImages = takePendingImageInsert(activeId)
+      if (pendingImages) {
+        try {
+          await insertDocumentImagesFromPaths(editor, activeId, pendingImages.paths)
+          toast.success(t('fileDrop.imagesInserted', { count: pendingImages.paths.length }))
+        } catch (error) {
+          toast.error(t('image.uploadError'), String(error))
+        }
+      }
+      const { takePendingTextInsert } = await import('@/lib/editor/pending-text-insert')
+      const pendingText = takePendingTextInsert(activeId)
+      if (!pendingText) return
+      try {
+        const count = await insertTextFilesFromPaths(editor, pendingText.paths)
+        if (count > 0) {
+          toast.success(t('fileDrop.filesInserted', { count }))
+        }
+      } catch (error) {
+        toast.error(t('fileDrop.filesInsertError'), String(error))
+      }
     })()
   }, [activeId, editor, editorReady, t])
 

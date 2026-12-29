@@ -19,6 +19,10 @@ class LlmClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_base_url("http://example.com:11434")
 
+    def test_normalize_rejects_credentials(self) -> None:
+        with self.assertRaises(ValueError):
+            normalize_base_url("http://user:pass@127.0.0.1:11434")
+
     def test_normalize_openai_strips_v1(self) -> None:
         self.assertEqual(
             normalize_base_url("http://127.0.0.1:1234/v1", provider="openai_compatible"),
