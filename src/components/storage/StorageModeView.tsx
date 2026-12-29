@@ -257,7 +257,7 @@ export function StorageModeView() {
                 disabled={busy}
                 onClick={() => {
                   const imagePaths = assets
-                    .filter((asset) => selected.has(asset.path) && (asset.kind === 'image' || asset.kind === 'svg'))
+                    .filter((asset) => selected.has(asset.path) && asset.kind === 'image')
                     .map((asset) => asset.path)
                   if (imagePaths.length === 0) {
                     toast.error(t('storageMode.convertNone'))
