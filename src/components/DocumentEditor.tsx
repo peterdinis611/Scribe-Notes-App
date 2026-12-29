@@ -90,6 +90,7 @@ import type { DocumentOutlineItem } from '@/lib/editor/document-outline'
 import { jumpToMarkdownOutlineItem } from '@/lib/editor/markdown-outline'
 import { recallEditorSession } from '@/lib/editor/editor-session'
 import { insertDocumentImagesFromPaths, insertDocumentMediaFromFiles } from '@/lib/editor/image-utils'
+import { insertTextFilesFromPaths } from '@/lib/editor/insert-text-file'
 import { printDocumentFromContent } from '@/lib/export/print-document'
 import { navigateViaWikiLink } from '@/lib/navigation'
 import { noteCaught } from '@/lib/debug'
@@ -258,12 +259,24 @@ export function DocumentEditor() {
       }
       const { takePendingImageInsert } = await import('@/lib/editor/pending-image-insert')
       const pendingImages = takePendingImageInsert(activeId)
-      if (!pendingImages) return
+      if (pendingImages) {
+        try {
+          await insertDocumentImagesFromPaths(editor, activeId, pendingImages.paths)
+          toast.success(t('fileDrop.imagesInserted', { count: pendingImages.paths.length }))
+        } catch (error) {
+          toast.error(t('image.uploadError'), String(error))
+        }
+      }
+      const { takePendingTextInsert } = await import('@/lib/editor/pending-text-insert')
+      const pendingText = takePendingTextInsert(activeId)
+      if (!pendingText) return
       try {
-        await insertDocumentImagesFromPaths(editor, activeId, pendingImages.paths)
-        toast.success(t('fileDrop.imagesInserted', { count: pendingImages.paths.length }))
+        const count = await insertTextFilesFromPaths(editor, pendingText.paths)
+        if (count > 0) {
+          toast.success(t('fileDrop.filesInserted', { count }))
+        }
       } catch (error) {
-        toast.error(t('image.uploadError'), String(error))
+        toast.error(t('fileDrop.filesInsertError'), String(error))
       }
     })()
   }, [activeId, editor, editorReady, t])

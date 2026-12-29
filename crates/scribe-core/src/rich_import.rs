@@ -1092,7 +1092,11 @@ fn decode_utf8(bytes: &[u8]) -> Result<String, String> {
     } else {
         bytes
     };
-    String::from_utf8(trimmed.to_vec()).map_err(|_| "file must be UTF-8".to_string())
+    let probe = &trimmed[..trimmed.len().min(8 * 1024)];
+    if probe.contains(&0) {
+        return Err("File looks binary — not imported as text".into());
+    }
+    Ok(crate::decode_bytes(trimmed))
 }
 
 fn decode_utf8_lossy(bytes: &[u8]) -> String {

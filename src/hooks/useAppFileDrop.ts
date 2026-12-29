@@ -7,11 +7,13 @@ import {
 } from '@/lib/import-document'
 import { expandDroppedImagePaths, type Document } from '@/lib/db/api'
 import { isImagePath } from '@/lib/editor/image-utils'
+import { filterInsertableTextPaths } from '@/lib/editor/insert-text-file'
 import { isTauriRuntime } from '@/lib/tauri'
 
 export type AppFileDropHandlers = {
   onImported: (docs: Document[]) => void | Promise<void>
   onInsertImages?: (paths: string[]) => void | Promise<void>
+  onInsertTextFiles?: (paths: string[]) => void | Promise<void>
   t: (key: string, options?: Record<string, unknown>) => string
   toastSuccess: (title: string, detail?: string) => void
   toastError: (title: string, detail?: string) => void
@@ -112,9 +114,17 @@ export function useAppFileDrop(handlers: AppFileDropHandlers) {
                 await h.onInsertImages(imagePaths)
               }
 
-              const result = await importDocumentsFromPathsOrFolders(paths)
+              const textPaths = filterInsertableTextPaths(paths)
+              if (textPaths.length > 0 && h.onInsertTextFiles) {
+                await h.onInsertTextFiles(textPaths)
+              }
+
+              const inserted = new Set([...imagePaths, ...(h.onInsertTextFiles ? textPaths : [])])
+              const remaining = paths.filter((path) => !inserted.has(path))
+              const result = await importDocumentsFromPathsOrFolders(remaining)
               if (
                 imagePaths.length === 0 &&
+                textPaths.length === 0 &&
                 result.imported.length === 0 &&
                 result.failed.length === 0
               ) {

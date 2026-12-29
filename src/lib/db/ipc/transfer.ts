@@ -230,6 +230,34 @@ export const pickAndImportFolder = async () => {
 export const expandImportPaths = (paths: string[]) =>
   invoke<string[]>('expand_import_paths', { paths })
 
+export type ConvertedTextFile = {
+  path: string
+  fileName: string
+  format: string
+  contentJson: string
+  preview?: string
+  encoding?: string
+  convertedEncoding?: boolean
+  truncated?: boolean
+  warning?: string | null
+  byteSize?: number
+}
+
+export const convertTextFileToTiptap = async (path: string) => {
+  const { readAntivirusPolicy } = await import('@/lib/antivirus/prefs')
+  return invoke<ConvertedTextFile>('convert_text_file_to_tiptap', {
+    path,
+    antivirusPolicy: readAntivirusPolicy(),
+  })
+}
+
+export const pickAndConvertTextFiles = async () => {
+  const { readAntivirusPolicy } = await import('@/lib/antivirus/prefs')
+  return invoke<ConvertedTextFile[] | null>('pick_and_convert_text_files', {
+    antivirusPolicy: readAntivirusPolicy(),
+  })
+}
+
 export const importFile = async (path: string) => {
   const [
     { isPagesPath, importPagesDocumentFromPath },

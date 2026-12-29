@@ -261,7 +261,7 @@ fn decode_text(bytes: &[u8]) -> Result<String, String> {
     if probe.contains(&0) {
         return Err("File looks binary — not imported as source text".into());
     }
-    Ok(String::from_utf8_lossy(trimmed).into_owned())
+    Ok(crate::decode_bytes(trimmed))
 }
 
 #[cfg(test)]

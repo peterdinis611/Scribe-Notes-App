@@ -5152,6 +5152,7 @@
       "insertWriting": "Pisanie",
       "callouts": "Callouty",
       "image": "Obraz",
+      "textFile": "Plik na stronę…",
       "imageUrl": "Obraz z URL",
       "table": "Tabela",
       "youtube": "YouTube",
@@ -5890,7 +5891,7 @@
   "fileDrop": {
     "dropOne": "Upuść, aby otworzyć w Scribe",
     "dropMany": "Upuść pliki {{count}}, aby otworzyć",
-    "hint": "Dokumenty, foldery lub zdjęcia na otwartą stronę",
+    "hint": "Dokumenty, foldery, zdjęcia lub pliki na otwartą stronę",
     "importing": "Importuję…",
     "importedOne": "Otworzono z upuszczenia",
     "importedMany": "Otworzono dokumenty {{count}}",
@@ -5898,9 +5899,17 @@
     "failed": "Nie udało się zaimportować plików {{count}}",
     "unsupportedTitle": "Nieobsługiwane pliki",
     "imagesInserted": "Zdjęcia wstawione na stronę: {{count}}",
-    "unsupportedBody": "Upuść dokument, folder lub zdjęcie (PNG, JPEG, HEIC…)",
+    "filesInserted": "Pliki wstawione na stronę: {{count}}",
+    "filesInsertError": "Nie udało się wstawić pliku na stronę",
+    "unsupportedBody": "Upuść dokument, folder, zdjęcie lub plik do wstawienia",
     "busy": "Import już w toku",
-    "error": "Import upuszczenia nie powiódł się"
+    "error": "Import upuszczenia nie powiódł się",
+    "previewKicker": "Przed wstawieniem",
+    "previewTitle": "Wstaw {{count}} plik(ów) na stronę",
+    "previewBody": "Sprawdź treść. Do notatki trafi dopiero po potwierdzeniu.",
+    "previewEmpty": "Ten plik nie ma czytelnego podglądu.",
+    "previewWarnings": "Niektóre pliki zostały skrócone lub przekodowane.",
+    "previewInsert": "Wstaw na stronę"
   },
   "smartFolders": {
     "title": "Inteligentne foldery",

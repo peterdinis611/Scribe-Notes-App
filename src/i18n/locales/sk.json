@@ -5224,6 +5224,7 @@
       "insertWriting": "Písanie",
       "callouts": "Callouty",
       "image": "Obrázok",
+      "textFile": "Súbor do stránky…",
       "imageUrl": "Obrázok z URL",
       "table": "Tabuľka",
       "youtube": "YouTube",
@@ -6004,7 +6005,7 @@
   "fileDrop": {
     "dropOne": "Pustite sem a otvorí sa v Scribe",
     "dropMany": "Pustite {{count}} súborov a otvoria sa",
-    "hint": "Dokumenty, priečinky alebo fotky na otvorenú stránku",
+    "hint": "Dokumenty, priečinky, fotky alebo súbory na otvorenú stránku",
     "importing": "Importujem…",
     "importedOne": "Otvorené z dropu",
     "importedMany": "Otvorených dokumentov: {{count}}",
@@ -6012,9 +6013,17 @@
     "failed": "Nepodarilo sa importovať {{count}} súbor(ov)",
     "unsupportedTitle": "Nepodporované súbory",
     "imagesInserted": "Fotky vložené do stránky: {{count}}",
-    "unsupportedBody": "Pretiahnite dokument, priečinok alebo fotku (PNG, JPEG, HEIC…)",
+    "filesInserted": "Súbory vložené do stránky: {{count}}",
+    "filesInsertError": "Súbor sa nepodarilo vložiť do stránky",
+    "unsupportedBody": "Pretiahnite dokument, priečinok, fotku alebo súbor na vloženie",
     "busy": "Import už prebieha",
-    "error": "Drop import zlyhal"
+    "error": "Drop import zlyhal",
+    "previewKicker": "Pred vložením",
+    "previewTitle": "Vložiť {{count}} súbor(ov) do stránky",
+    "previewBody": "Skontrolujte obsah. Do poznámky sa vloží až po potvrdení.",
+    "previewEmpty": "Súbor nemá čitateľný náhľad.",
+    "previewWarnings": "Niektoré súbory boli skrátené alebo prekódované.",
+    "previewInsert": "Vložiť do stránky"
   },
   "smartFolders": {
     "title": "Inteligentné priečinky",

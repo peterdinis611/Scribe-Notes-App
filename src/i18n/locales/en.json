@@ -5208,6 +5208,7 @@
       "insertWriting": "Writing",
       "callouts": "Callouts",
       "image": "Image",
+      "textFile": "File into page…",
       "imageUrl": "Image from URL",
       "table": "Table",
       "youtube": "YouTube",
@@ -5986,7 +5987,7 @@
   "fileDrop": {
     "dropOne": "Drop to open in Scribe",
     "dropMany": "Drop {{count}} files to open",
-    "hint": "Documents, folders, or photos onto the open page",
+    "hint": "Documents, folders, photos, or files onto the open page",
     "importing": "Importing…",
     "importedOne": "Opened from drop",
     "importedMany": "Opened {{count}} documents",
@@ -5994,9 +5995,17 @@
     "failed": "Could not import {{count}} file(s)",
     "unsupportedTitle": "Unsupported files",
     "imagesInserted": "Inserted {{count}} photo(s) into the page",
-    "unsupportedBody": "Drop a document, folder, or photo (PNG, JPEG, HEIC…)",
+    "filesInserted": "Inserted {{count}} file(s) into the page",
+    "filesInsertError": "Could not insert the file into the page",
+    "unsupportedBody": "Drop a document, folder, photo, or a file to insert",
     "busy": "Import already in progress",
-    "error": "Drop import failed"
+    "error": "Drop import failed",
+    "previewKicker": "Before insert",
+    "previewTitle": "Insert {{count}} file(s) into the page",
+    "previewBody": "Review the content. Nothing is added until you confirm.",
+    "previewEmpty": "This file has no readable preview.",
+    "previewWarnings": "Some files were truncated or re-encoded.",
+    "previewInsert": "Insert into page"
   },
   "smartFolders": {
     "title": "Smart folders",

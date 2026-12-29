@@ -19,6 +19,7 @@ pub mod markup_import;
 pub mod pdf_import;
 pub mod xml_import;
 pub mod xml_safety;
+pub mod config_outline;
 pub mod rich_import;
 pub mod source_code;
 pub mod path;
@@ -84,6 +85,10 @@ pub use markup_import::{
 pub use pdf_import::{pdf_bytes_to_tiptap, pdf_text_to_tiptap};
 pub use xml_import::{
     is_xml_document_extension, xml_bytes_to_tiptap, xml_text_to_tiptap,
+};
+pub use config_outline::{
+    json_text_to_outline_tiptap, jsonl_text_to_outline_tiptap, toml_text_to_outline_tiptap,
+    yaml_text_to_outline_tiptap,
 };
 pub use rich_import::{
     epub_bytes_to_tiptap, html_bytes_to_tiptap, html_text_to_tiptap, json_bytes_to_tiptap,

@@ -5152,6 +5152,7 @@
       "insertWriting": "Psaní",
       "callouts": "Callouty",
       "image": "Obrázek",
+      "textFile": "Soubor do stránky…",
       "imageUrl": "Obrázek z URL",
       "table": "Tabulka",
       "youtube": "YouTube",
@@ -5890,7 +5891,7 @@
   "fileDrop": {
     "dropOne": "Přetáhněte pro otevření v Scribe",
     "dropMany": "Přetáhněte soubory {{count}} pro otevření",
-    "hint": "Dokumenty, složky nebo fotky na otevřenou stránku",
+    "hint": "Dokumenty, složky, fotky nebo soubory na otevřenou stránku",
     "importing": "Importuji…",
     "importedOne": "Otevřeno přetažením",
     "importedMany": "Otevřeny dokumenty {{count}}",
@@ -5898,9 +5899,17 @@
     "failed": "Nelze importovat soubor(y) {{count}}",
     "unsupportedTitle": "Nepodporované soubory",
     "imagesInserted": "Fotky vložené do stránky: {{count}}",
-    "unsupportedBody": "Přetáhněte dokument, složku nebo fotku (PNG, JPEG, HEIC…)",
+    "filesInserted": "Soubory vložené do stránky: {{count}}",
+    "filesInsertError": "Soubor se nepodařilo vložit do stránky",
+    "unsupportedBody": "Přetáhněte dokument, složku, fotku nebo soubor k vložení",
     "busy": "Import již probíhá",
-    "error": "Import přetažení selhal"
+    "error": "Import přetažení selhal",
+    "previewKicker": "Před vložením",
+    "previewTitle": "Vložit {{count}} soubor(ů) do stránky",
+    "previewBody": "Zkontrolujte obsah. Do poznámky se vloží až po potvrzení.",
+    "previewEmpty": "Soubor nemá čitelný náhled.",
+    "previewWarnings": "Některé soubory byly zkráceny nebo překódovány.",
+    "previewInsert": "Vložit do stránky"
   },
   "smartFolders": {
     "title": "Chytré složky",

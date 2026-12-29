@@ -21155,3 +21155,106 @@ html.theme-transition .editor-status-bar {
   height: 0;
   pointer-events: none;
 }
+
+/* —— Insert-into-page preview —— */
+.insert-preview-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 88%, #efe6d6) 0%, var(--color-background) 42%);
+}
+
+.insert-preview-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+.insert-preview-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.insert-preview-sheet {
+  display: grid;
+  gap: 12px;
+  max-height: min(52vh, 420px);
+  overflow: auto;
+  padding: 2px;
+}
+
+.insert-preview-file {
+  border: 1px solid var(--color-border);
+  border-radius: 10px 3px 10px 3px;
+  background: color-mix(in srgb, var(--color-canvas) 92%, #f3ead8);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  padding: 12px 14px 10px;
+}
+
+.insert-preview-file header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.insert-preview-file strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 560;
+}
+
+.insert-preview-file em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-muted-foreground);
+}
+
+.insert-preview-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.insert-preview-file pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-foreground);
+}
+
+.insert-preview-warning,
+.insert-preview-footnote {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #9a5b12;
+}
+
+.dark .insert-preview-dialog {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 80%, #2a241c) 0%, var(--color-background) 46%);
+}
+
+.dark .insert-preview-file {
+  background: color-mix(in srgb, var(--color-canvas) 88%, #2b261f);
+  box-shadow: none;
+}
+
+.dark .insert-preview-warning,
+.dark .insert-preview-footnote {
+  color: #e0b15a;
+}

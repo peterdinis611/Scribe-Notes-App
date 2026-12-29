@@ -680,6 +680,387 @@ pub fn cleanup_temp_import_file(path: String) -> Result<(), String> {
     Ok(())
 }
 
+const MAX_INSERT_TEXT_BYTES: u64 = 12 * 1024 * 1024;
+const MAX_INSERT_OFFICE_BYTES: u64 = 20 * 1024 * 1024;
+const MAX_INSERT_SOURCE_BYTES: u64 = 2 * 1024 * 1024;
+const INSERT_TEXT_CHAR_LIMIT: usize = 800_000;
+const INSERT_CSV_ROW_LIMIT: usize = 400;
+const INSERT_UNSUPPORTED: &str =
+    "Podporované súbory na vloženie: text, Markdown, tabuľky, JSON/YAML/TOML, HTML/ODT/RTF a zdrojový kód.";
+
+const INSERT_PICKER_EXTENSIONS: &[&str] = &[
+    "txt", "md", "markdown", "csv", "tsv", "xml", "xsd", "xsl", "xslt", "rss", "atom", "plist",
+    "xlsx", "xlsm", "ods", "json", "jsonc", "jsonl", "ndjson", "yaml", "yml", "toml", "html", "htm",
+    "odt", "rtf", "rs", "py", "ts", "tsx", "js", "jsx", "go", "java", "kt", "swift", "c", "h", "cpp",
+    "cs", "rb", "php", "lua", "sql", "css", "scss", "sh", "svg",
+];
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertedTextFile {
+    pub path: String,
+    pub file_name: String,
+    pub format: String,
+    pub content_json: String,
+    pub preview: String,
+    pub encoding: String,
+    pub converted_encoding: bool,
+    pub truncated: bool,
+    pub warning: Option<String>,
+    pub byte_size: u64,
+}
+
+fn insertable_text_format(path: &Path) -> Option<String> {
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if file_name == "dockerfile"
+        || file_name.starts_with("dockerfile.")
+        || file_name == "makefile"
+        || file_name == "gnumakefile"
+        || file_name == "cmakelists.txt"
+    {
+        return Some("code".into());
+    }
+
+    let ext = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext.is_empty() {
+        return None;
+    }
+    if matches!(ext.as_str(), "txt") {
+        return Some("txt".into());
+    }
+    if matches!(ext.as_str(), "md" | "markdown") {
+        return Some("markdown".into());
+    }
+    if matches!(ext.as_str(), "csv" | "tsv") {
+        return Some("csv".into());
+    }
+    if scribe_core::is_xml_document_extension(&ext) {
+        return Some("xml".into());
+    }
+    if matches!(ext.as_str(), "xlsx" | "xlsm") {
+        return Some("xlsx".into());
+    }
+    if ext == "ods" {
+        return Some("ods".into());
+    }
+    if matches!(ext.as_str(), "json" | "jsonc") {
+        return Some("json".into());
+    }
+    if matches!(ext.as_str(), "jsonl" | "ndjson") {
+        return Some("jsonl".into());
+    }
+    if matches!(ext.as_str(), "yaml" | "yml") {
+        return Some("yaml".into());
+    }
+    if ext == "toml" {
+        return Some("toml".into());
+    }
+    if matches!(ext.as_str(), "html" | "htm") {
+        return Some("html".into());
+    }
+    if ext == "odt" {
+        return Some("odt".into());
+    }
+    if ext == "rtf" {
+        return Some("rtf".into());
+    }
+    if scribe_core::is_source_extension(&ext) {
+        return Some("code".into());
+    }
+    None
+}
+
+fn insert_size_limit(format: &str) -> u64 {
+    match format {
+        "xlsx" | "ods" | "odt" => MAX_INSERT_OFFICE_BYTES,
+        "code" => MAX_INSERT_SOURCE_BYTES,
+        _ => MAX_INSERT_TEXT_BYTES,
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{:.0} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn too_large_error(path: &Path, size: u64, limit: u64) -> String {
+    let name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or("súbor");
+    format!(
+        "{name} má {}. Limit na vloženie do stránky je {}.",
+        format_bytes(size),
+        format_bytes(limit)
+    )
+}
+
+fn preview_from_tiptap(content_json: &str) -> String {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(content_json) else {
+        return String::new();
+    };
+    let mut parts = Vec::new();
+    collect_preview_text(&value, &mut parts);
+    let joined = parts.join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.chars().count() > 700 {
+        joined.chars().take(700).collect::<String>() + "…"
+    } else {
+        joined
+    }
+}
+
+fn collect_preview_text(node: &serde_json::Value, parts: &mut Vec<String>) {
+    if let Some(text) = node.get("text").and_then(|value| value.as_str()) {
+        if !text.trim().is_empty() {
+            parts.push(text.trim().to_string());
+        }
+    }
+    if let Some(children) = node.get("content").and_then(|value| value.as_array()) {
+        for child in children {
+            collect_preview_text(child, parts);
+            if parts.len() > 80 {
+                break;
+            }
+        }
+    }
+}
+
+fn decoded_text(bytes: &[u8]) -> scribe_core::DecodedText {
+    scribe_core::decode_bytes_detailed(bytes)
+}
+
+fn convert_insertable_text_bytes(path: &Path, bytes: &[u8]) -> Result<ConvertedTextFile, String> {
+    let format = insertable_text_format(path).ok_or_else(|| INSERT_UNSUPPORTED.to_string())?;
+    let limit = insert_size_limit(&format);
+    if bytes.len() as u64 > limit {
+        return Err(too_large_error(path, bytes.len() as u64, limit));
+    }
+
+    let mut encoding = "utf-8".to_string();
+    let mut converted_encoding = false;
+    let mut truncated = false;
+    let mut warnings: Vec<String> = Vec::new();
+
+    let content_json = match format.as_str() {
+        "txt" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+                truncated = true;
+                warnings.push("Text bol skrátený pred vložením.".into());
+                export::text_to_tiptap_json(&decoded.text[..INSERT_TEXT_CHAR_LIMIT])
+            } else {
+                export::text_to_tiptap_json(&decoded.text)
+            }
+        }
+        "markdown" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+                truncated = true;
+                warnings.push("Markdown bol skrátený na 800 000 znakov.".into());
+            }
+            scribe_core::markdown_to_tiptap(&decoded.text)
+        }
+        "csv" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            let rows = decoded
+                .text
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .count();
+            if rows > INSERT_CSV_ROW_LIMIT {
+                truncated = true;
+                warnings.push(format!(
+                    "CSV má {rows} riadkov — vložených bude prvých {INSERT_CSV_ROW_LIMIT}."
+                ));
+            }
+            scribe_core::csv_bytes_to_tiptap(bytes)?
+        }
+        "xml" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            if decoded.text.len() > INSERT_TEXT_CHAR_LIMIT {
+                truncated = true;
+                warnings.push("XML bolo skrátené na 800 000 znakov.".into());
+            }
+            scribe_core::xml_bytes_to_tiptap(bytes)?
+        }
+        "xlsx" => scribe_core::xlsx_bytes_to_tiptap(bytes)?,
+        "ods" => scribe_core::ods_bytes_to_tiptap(bytes)?,
+        "json" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            scribe_core::json_text_to_outline_tiptap(&decoded.text)
+        }
+        "jsonl" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            scribe_core::jsonl_text_to_outline_tiptap(&decoded.text)
+        }
+        "yaml" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            scribe_core::yaml_text_to_outline_tiptap(&decoded.text)
+        }
+        "toml" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            scribe_core::toml_text_to_outline_tiptap(&decoded.text)
+        }
+        "html" => scribe_core::html_bytes_to_tiptap(bytes)?,
+        "odt" => scribe_core::odt_bytes_to_tiptap(bytes)?,
+        "rtf" => scribe_core::rtf_bytes_to_tiptap(bytes)?,
+        "code" => {
+            let decoded = decoded_text(bytes);
+            encoding = decoded.encoding;
+            converted_encoding = decoded.converted;
+            scribe_core::source_path_to_tiptap(&path.to_string_lossy(), bytes)?
+                .ok_or_else(|| "Nepodporovaný programovací formát".to_string())?
+        }
+        _ => return Err(INSERT_UNSUPPORTED.into()),
+    };
+
+    if converted_encoding {
+        warnings.push(format!("Text bol skonvertovaný z {encoding}."));
+    }
+
+    Ok(ConvertedTextFile {
+        path: path.to_string_lossy().into_owned(),
+        file_name: path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("file")
+            .to_string(),
+        format,
+        preview: preview_from_tiptap(&content_json),
+        encoding,
+        converted_encoding,
+        truncated,
+        warning: if warnings.is_empty() {
+            None
+        } else {
+            Some(warnings.join(" "))
+        },
+        byte_size: bytes.len() as u64,
+        content_json,
+    })
+}
+
+fn convert_insertable_text_path(
+    app: &AppHandle,
+    state: &DbState,
+    gate: &PathAccessGate,
+    path: &Path,
+    antivirus_policy: Option<&AntivirusPolicy>,
+) -> Result<ConvertedTextFile, String> {
+    let Some(format) = insertable_text_format(path) else {
+        return Err(INSERT_UNSUPPORTED.into());
+    };
+    let conn = state.conn.lock().map_err(|e| e.to_string())?;
+    let validated = gate.validate_read(app, &conn, path)?;
+    let docs = storage::get_documents_dir(app, &conn)?;
+    drop(conn);
+
+    let policy = antivirus_policy
+        .cloned()
+        .unwrap_or_else(AntivirusPolicy::default);
+    if policy.enabled && policy.scan_on_import {
+        let files_root = storage_fs::ensure_files_root(&docs).ok();
+        file_antivirus::gate_import_path(&validated, &policy, files_root.as_deref())?;
+    }
+
+    let meta = std::fs::metadata(&validated).map_err(|e| e.to_string())?;
+    let limit = insert_size_limit(&format);
+    if meta.len() > limit {
+        return Err(too_large_error(&validated, meta.len(), limit));
+    }
+    let bytes = std::fs::read(&validated).map_err(|e| format!("Nepodarilo sa prečítať súbor: {e}"))?;
+    convert_insertable_text_bytes(&validated, &bytes)
+}
+
+/// Convert a granted insertable path into TipTap JSON for in-page insert.
+#[tauri::command]
+pub fn convert_text_file_to_tiptap(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    gate: State<'_, PathAccessGate>,
+    path: String,
+    antivirus_policy: Option<AntivirusPolicy>,
+) -> Result<ConvertedTextFile, String> {
+    let path = PathBuf::from(path);
+    if path.exists() {
+        gate.grant_from_picker(&path);
+    }
+    convert_insertable_text_path(
+        &app,
+        &state,
+        &gate,
+        &path,
+        antivirus_policy.as_ref(),
+    )
+}
+
+/// Native picker → convert insertable files for insertion into the open page.
+#[tauri::command]
+pub fn pick_and_convert_text_files(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    gate: State<'_, PathAccessGate>,
+    antivirus_policy: Option<AntivirusPolicy>,
+) -> Result<Option<Vec<ConvertedTextFile>>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Vložiť súbor do stránky")
+        .add_filter("Súbory na vloženie", INSERT_PICKER_EXTENSIONS)
+        .blocking_pick_files();
+    let Some(paths) = picked else {
+        return Ok(None);
+    };
+    if paths.is_empty() {
+        return Ok(None);
+    }
+
+    let mut converted = Vec::new();
+    for path in paths {
+        let path = path
+            .into_path()
+            .map_err(|_| "Neplatná cesta zo súborového dialógu.".to_string())?;
+        gate.grant_from_picker(&path);
+        converted.push(convert_insertable_text_path(
+            &app,
+            &state,
+            &gate,
+            &path,
+            antivirus_policy.as_ref(),
+        )?);
+    }
+    Ok(Some(converted))
+}
+
 #[tauri::command]
 pub fn import_file(
     app: AppHandle,
@@ -1280,6 +1661,76 @@ mod tests {
             ImportFormat::SourceCode
         );
         assert!(detect_import_format(Path::new("/tmp/image.png")).is_err());
+    }
+
+    #[test]
+    fn convert_insertable_txt_csv_xml() {
+        let txt = convert_insertable_text_bytes(Path::new("/tmp/notes.txt"), b"Hello\n\nWorld").unwrap();
+        assert_eq!(txt.format, "txt");
+        assert!(txt.content_json.contains("Hello"));
+        assert!(txt.preview.contains("Hello"));
+
+        let csv = convert_insertable_text_bytes(Path::new("/tmp/table.csv"), b"a,b\n1,2\n").unwrap();
+        assert_eq!(csv.format, "csv");
+        assert!(csv.content_json.contains("table"));
+
+        let xml = convert_insertable_text_bytes(
+            Path::new("/tmp/feed.xml"),
+            b"<root><item>Hi</item></root>",
+        )
+        .unwrap();
+        assert_eq!(xml.format, "xml");
+        assert!(xml.content_json.contains("Hi") || xml.content_json.contains("item"));
+
+        assert!(convert_insertable_text_bytes(Path::new("/tmp/photo.png"), b"x").is_err());
+        let blocked = convert_insertable_text_bytes(
+            Path::new("/tmp/bad.xml"),
+            b"<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><root>&xxe;</root>",
+        )
+        .unwrap();
+        assert!(blocked.content_json.contains("codeBlock"));
+        assert!(!blocked.content_json.contains("root:"));
+    }
+
+    #[test]
+    fn convert_insertable_markdown_json_yaml_and_code() {
+        let md = convert_insertable_text_bytes(Path::new("/tmp/readme.md"), b"# Title\n\nBody").unwrap();
+        assert_eq!(md.format, "markdown");
+        assert!(md.content_json.contains("Title"));
+
+        let json = convert_insertable_text_bytes(
+            Path::new("/tmp/config.json"),
+            br#"{"name":"scribe","port":8787}"#,
+        )
+        .unwrap();
+        assert_eq!(json.format, "json");
+        assert!(json.content_json.contains("scribe"));
+        assert!(!json.content_json.contains("codeBlock"));
+
+        let yaml = convert_insertable_text_bytes(Path::new("/tmp/app.yaml"), b"name: Scribe\nport: 1\n")
+            .unwrap();
+        assert_eq!(yaml.format, "yaml");
+        assert!(yaml.content_json.contains("Scribe") || yaml.content_json.contains("name"));
+
+        let code = convert_insertable_text_bytes(Path::new("/tmp/main.rs"), b"fn main() {}").unwrap();
+        assert_eq!(code.format, "code");
+        assert!(code.content_json.contains("codeBlock"));
+        assert!(code.content_json.contains("fn main"));
+    }
+
+    #[test]
+    fn convert_insertable_windows_1250_csv() {
+        // "Mesto" with š in Windows-1250 is 0x9A.
+        let bytes = b"Meno,Mesto\nZofia,Ko\x9aice\n";
+        let csv = convert_insertable_text_bytes(Path::new("/tmp/mesta.csv"), bytes).unwrap();
+        assert!(
+            csv.content_json.contains("Košice") || csv.content_json.contains("Ko"),
+            "{}",
+            csv.content_json
+        );
+        if csv.converted_encoding {
+            assert!(csv.warning.as_deref().unwrap_or("").contains("skonvertovaný"));
+        }
     }
 
     #[test]

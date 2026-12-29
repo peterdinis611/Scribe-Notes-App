@@ -5152,6 +5152,7 @@
       "insertWriting": "Írás",
       "callouts": "Calloutok",
       "image": "Kép",
+      "textFile": "Fájl az oldalra…",
       "imageUrl": "Kép URL-ből",
       "table": "Táblázat",
       "youtube": "YouTube",
@@ -5890,7 +5891,7 @@
   "fileDrop": {
     "dropOne": "Húzza ide a megnyitáshoz Scribe-ban/-ben",
     "dropMany": "Húzza {{count}} fájlokat a megnyitáshoz",
-    "hint": "Dokumentumok, mappák vagy fotók a megnyitott oldalra",
+    "hint": "Dokumentumok, mappák, fotók vagy fájlok a megnyitott oldalra",
     "importing": "Importálás…",
     "importedOne": "Megnyitva húzással",
     "importedMany": "Megnyitott {{count}} dokumentum",
@@ -5898,9 +5899,17 @@
     "failed": "Nem sikerült importálni {{count}} fájlt",
     "unsupportedTitle": "Nem támogatott fájlok",
     "imagesInserted": "{{count}} fotó beszúrva az oldalra",
-    "unsupportedBody": "Húzzon ide dokumentumot, mappát vagy fotót (PNG, JPEG, HEIC…)",
+    "filesInserted": "{{count}} fájl beszúrva az oldalra",
+    "filesInsertError": "A fájlt nem sikerült beszúrni az oldalra",
+    "unsupportedBody": "Húzzon ide dokumentumot, mappát, fotót vagy beszúrandó fájlt",
     "busy": "Az importálás már folyamatban van",
-    "error": "A húzással történő importálás meghiúsult"
+    "error": "A húzással történő importálás meghiúsult",
+    "previewKicker": "Beszúrás előtt",
+    "previewTitle": "{{count}} fájl beszúrása az oldalra",
+    "previewBody": "Ellenőrizze a tartalmat. A jegyzetbe csak megerősítés után kerül.",
+    "previewEmpty": "Ehhez a fájlhoz nincs olvasható előnézet.",
+    "previewWarnings": "Néhány fájl rövidítve vagy átkódolva lett.",
+    "previewInsert": "Beszúrás az oldalra"
   },
   "smartFolders": {
     "title": "Intelligens mappák",

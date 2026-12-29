@@ -79,7 +79,8 @@ pub fn xlsx_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
 
 // ---------------------------------------------------------------- CSV / TSV
 
-/// Convert CSV or TSV bytes (UTF-8 / UTF-8 BOM) into a TipTap document with one table.
+/// Convert CSV or TSV bytes into a TipTap document with one table.
+/// Accepts UTF-8 and, with the `unicode` feature, Windows-1250 and similar encodings.
 pub fn csv_bytes_to_tiptap(bytes: &[u8]) -> Result<String, String> {
     let text = decode_tabular_text(bytes)?;
     csv_text_to_tiptap(&text, None)
@@ -200,9 +201,11 @@ fn decode_tabular_text(bytes: &[u8]) -> Result<String, String> {
     } else {
         bytes
     };
-    String::from_utf8(trimmed.to_vec()).map_err(|_| {
-        "CSV must be UTF-8 (save as UTF-8 CSV from Excel / Numbers)".to_string()
-    })
+    let probe = &trimmed[..trimmed.len().min(8 * 1024)];
+    if probe.contains(&0) {
+        return Err("File looks binary — not imported as CSV".into());
+    }
+    Ok(crate::decode_bytes(trimmed))
 }
 
 fn detect_csv_delimiter(text: &str) -> char {

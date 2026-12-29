@@ -4,6 +4,11 @@ description = "Allow cleanup_temp_import_file"
 commands.allow = ["cleanup_temp_import_file"]
 
 [[permission]]
+identifier = "allow-convert-text-file-to-tiptap"
+description = "Allow convert_text_file_to_tiptap"
+commands.allow = ["convert_text_file_to_tiptap"]
+
+[[permission]]
 identifier = "allow-expand-import-paths"
 description = "Allow expand_import_paths"
 commands.allow = ["expand_import_paths"]
@@ -37,6 +42,11 @@ commands.allow = ["import_file"]
 identifier = "allow-normalize-clipboard-html"
 description = "Allow normalize_clipboard_html"
 commands.allow = ["normalize_clipboard_html"]
+
+[[permission]]
+identifier = "allow-pick-and-convert-text-files"
+description = "Allow pick_and_convert_text_files"
+commands.allow = ["pick_and_convert_text_files"]
 
 [[permission]]
 identifier = "allow-pick-and-grant-path"
@@ -98,6 +108,7 @@ identifier = "group-import-export"
 description = "Command group: import_export"
 permissions = [
   "allow-cleanup-temp-import-file",
+  "allow-convert-text-file-to-tiptap",
   "allow-expand-import-paths",
   "allow-export-document",
   "allow-export-pdf-bytes",
@@ -105,6 +116,7 @@ permissions = [
   "allow-grant-dropped-paths",
   "allow-import-file",
   "allow-normalize-clipboard-html",
+  "allow-pick-and-convert-text-files",
   "allow-pick-and-grant-path",
   "allow-pick-and-grant-save-path",
   "allow-pick-and-import-file",

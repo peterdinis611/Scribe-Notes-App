@@ -673,6 +673,8 @@ pub fn run() {
             commands::import_export::pick_and_import_folder,
             commands::import_export::expand_import_paths,
             commands::import_export::import_file,
+            commands::import_export::convert_text_file_to_tiptap,
+            commands::import_export::pick_and_convert_text_files,
             commands::import_export::prepare_pages_import,
             commands::import_export::prepare_numbers_import,
             commands::import_export::prepare_keynote_import,

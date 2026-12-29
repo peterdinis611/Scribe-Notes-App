@@ -44,11 +44,11 @@ pub fn is_markup_extension(ext: &str) -> bool {
 }
 
 fn decode_text(bytes: &[u8]) -> String {
-    let raw = String::from_utf8_lossy(bytes);
+    let raw = crate::decode_bytes(bytes);
     let truncated = if raw.len() > MAX_CHARS {
         format!("{}\n…", &raw[..MAX_CHARS])
     } else {
-        raw.into_owned()
+        raw
     };
     truncated.replace("\r\n", "\n").replace('\r', "\n")
 }
