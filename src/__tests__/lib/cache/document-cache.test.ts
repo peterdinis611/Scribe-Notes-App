@@ -9,6 +9,7 @@ import {
   getDocumentCacheSize,
   getDocumentCacheStats,
   hashContent,
+  isEmptyDocumentContent,
   invalidateDocumentCache,
   isCachedFresh,
   isCachedRecent,
@@ -47,6 +48,32 @@ describe('hashContent', () => {
   it('returns stable hash for same input', () => {
     expect(hashContent('abc')).toBe(hashContent('abc'))
     expect(hashContent('abc')).not.toBe(hashContent('abcd'))
+  })
+})
+
+describe('isEmptyDocumentContent', () => {
+  it('treats a blank paragraph page as empty', () => {
+    expect(isEmptyDocumentContent('{"type":"doc","content":[{"type":"paragraph"}]}')).toBe(true)
+    expect(isEmptyDocumentContent('{"type":"doc","content":[]}')).toBe(true)
+  })
+
+  it('keeps pages with text or blocks', () => {
+    expect(
+      isEmptyDocumentContent(
+        '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Ahoj"}]}]}',
+      ),
+    ).toBe(false)
+    expect(
+      isEmptyDocumentContent(
+        '{"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"Nadpis"}]}]}',
+      ),
+    ).toBe(false)
+  })
+
+  it('does not treat ciphertext or canvas JSON as an empty page', () => {
+    expect(isEmptyDocumentContent('{"type":"scribe-vault-v1","ct":"abc"}')).toBe(false)
+    expect(isEmptyDocumentContent('{"type":"canvas","objects":[]}')).toBe(false)
+    expect(isEmptyDocumentContent('not-json')).toBe(false)
   })
 })
 

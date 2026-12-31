@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
-import { ChevronDown, Eye, FileDown, FileSymlink, FolderInput, Home, LayoutTemplate, Printer, Share2, X } from 'lucide-react'
+import { ChevronDown, Copy, Eye, FileDown, FileSymlink, FolderInput, Home, LayoutTemplate, Printer, Share2, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { listPluginExportFormats, listPluginImportFormats } from '@/lib/plugins'
 
@@ -23,6 +23,10 @@ type EditorFileMenuProps = {
   onPrint?: () => void
   onSaveAsTemplate?: () => void
   onCloseDocument?: () => void
+  onClonePage?: () => void
+  onDuplicate?: () => void
+  onMoveToTrash?: () => void
+  onOpenTrash?: () => void
   onGoHome?: () => void
   onExport?: (
     format: 'pdf' | 'docx' | 'txt' | 'pages' | 'md' | 'md-llm' | 'html' | 'html-zip' | 'epub',
@@ -47,6 +51,10 @@ export function EditorFileMenu({
   onPrint,
   onSaveAsTemplate,
   onCloseDocument,
+  onClonePage,
+  onDuplicate,
+  onMoveToTrash,
+  onOpenTrash,
   onGoHome,
   onExport,
   onPluginExport,
@@ -113,6 +121,33 @@ export function EditorFileMenu({
           <DropdownMenuItem onClick={onCloseDocument}>
             <X className="h-3.5 w-3.5 shrink-0" />
             {t('fileMenu.closeDocument')}
+          </DropdownMenuItem>
+        )}
+        {hasDocument && onClonePage && (
+          <DropdownMenuItem onClick={onClonePage}>
+            <Copy className="h-3.5 w-3.5 shrink-0" />
+            {t('fileMenu.clonePage')}
+          </DropdownMenuItem>
+        )}
+        {hasDocument && onDuplicate && (
+          <DropdownMenuItem onClick={onDuplicate}>
+            <Copy className="h-3.5 w-3.5 shrink-0" />
+            {t('fileMenu.duplicate')}
+          </DropdownMenuItem>
+        )}
+        {hasDocument && onMoveToTrash && (
+          <DropdownMenuItem
+            className="text-[var(--color-destructive)] focus:text-[var(--color-destructive)]"
+            onClick={onMoveToTrash}
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            {t('fileMenu.moveToTrash')}
+          </DropdownMenuItem>
+        )}
+        {onOpenTrash && (
+          <DropdownMenuItem onClick={onOpenTrash}>
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            {t('fileMenu.openTrash')}
           </DropdownMenuItem>
         )}
         {hasDocument && hasFilePath && onRevealFile && (

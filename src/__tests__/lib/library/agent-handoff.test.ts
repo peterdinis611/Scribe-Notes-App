@@ -21,6 +21,12 @@ describe('parseHandoffGoal', () => {
     expect(parseHandoffGoal('@librarian Cite related notes', 'general')?.toAgentId).toBe(
       'librarian',
     )
+    expect(parseHandoffGoal('@researcher Cite related notes', 'general')?.toAgentId).toBe(
+      'researcher',
+    )
+    expect(parseHandoffGoal('handoff to vyskum: paper sources', 'librarian')?.toAgentId).toBe(
+      'researcher',
+    )
     expect(parseHandoffGoal('pošli proofreaderovi check -ise endings', 'meeting')?.toAgentId).toBe(
       'proofreader',
     )
@@ -29,6 +35,9 @@ describe('parseHandoffGoal', () => {
   it('uses default peer when goal is a handoff without explicit target', () => {
     const parsed = parseHandoffGoal('handoff the action items', 'meeting')
     expect(parsed?.toAgentId).toBe(DEFAULT_HANDOFF_TARGET.meeting)
+    expect(parseHandoffGoal('handoff the sources', 'researcher')?.toAgentId).toBe(
+      DEFAULT_HANDOFF_TARGET.researcher,
+    )
   })
 
   it('rejects same-agent or empty goals', () => {

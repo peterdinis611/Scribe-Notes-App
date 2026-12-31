@@ -25,6 +25,7 @@
     "tryAgain": "Skúsiť znova",
     "total": "{{count}} celkom",
     "copySuffix": "(kópia)",
+    "cloneSuffix": "(klon)",
     "delete": "Vymazať",
     "restore": "Obnoviť",
     "undo": "Vrátiť",
@@ -105,6 +106,10 @@
     "convertImages": "Konvertovať obrázky…",
     "goHome": "Prejsť na úvod",
     "closeDocument": "Zatvoriť dokument",
+    "clonePage": "Klonovať stránku",
+    "duplicate": "Duplikovať",
+    "moveToTrash": "Presunúť do koša",
+    "openTrash": "Otvoriť kôš",
     "revealInFinder": "Zobraziť v Finderi",
     "saveAsTemplate": "Uložiť ako šablónu…",
     "pdfPreview": "Náhľad PDF",
@@ -208,6 +213,9 @@
     "focusOn": "Zapnúť režim sústredenia",
     "focusOff": "Vypnúť režim sústredenia",
     "duplicate": "Duplikovať dokument",
+    "clonePage": "Klonovať stránku",
+    "moveToTrash": "Presunúť do koša",
+    "openTrash": "Otvoriť kôš",
     "moveToFolder": "Presunúť do priečinka",
     "pinDocument": "Pripnúť dokument",
     "unpinDocument": "Odopnúť dokument",
@@ -2969,6 +2977,9 @@
     "close": "Zavrieť tab",
     "closeOthers": "Zavrieť ostatné",
     "closeAll": "Zavrieť všetky karty",
+    "clonePage": "Klonovať stránku",
+    "duplicate": "Duplikovať",
+    "moveToTrash": "Presunúť do koša",
     "closeAllShort": "Zavrieť všetky",
     "pin": "Pripnúť kartu",
     "unpin": "Odopnúť kartu",
@@ -3229,6 +3240,8 @@
     "rootFolder": "Koreň (bez priečinka)",
     "noFoldersYet": "Najprv vytvorte priečinok.",
     "openDocument": "Otvoriť",
+    "duplicate": "Duplikovať",
+    "clonePage": "Klonovať stránku",
     "rootLibrary": "Koreň knižnice",
     "tagCount_one": "{{count}} štítok",
     "tagCount_few": "{{count}} štítky",
@@ -3703,6 +3716,30 @@
       "research": {
         "label": "Research pass",
         "hint": "Citácie + súvisiace + timeline"
+      },
+      "deepresearch": {
+        "label": "Hlboký výskum",
+        "hint": "Research pack + citácie + súvisiace + timeline"
+      },
+      "contradictions": {
+        "label": "Rozpory",
+        "hint": "Porovnať tvrdenia s inou poznámkou (vložiť jej id)"
+      },
+      "citations": {
+        "label": "Citácie",
+        "hint": "Nájsť zdroje k tvrdeniu"
+      },
+      "morning": {
+        "label": "Ranný brief",
+        "hint": "Dátumy + otvorené slučky + plán + roadmapa"
+      },
+      "snippet": {
+        "label": "Export výrezku",
+        "hint": "Markdown výrezok z poznámky alebo výberu"
+      },
+      "applypolish": {
+        "label": "Vylepšiť a vložiť",
+        "hint": "Gramatika + pravopis + prepis"
       }
     },
     "send": "Spustiť",
@@ -4634,6 +4671,8 @@
     "pdfHighlightsError": "Nepodarilo sa importovať zvýraznenia z PDF",
     "documentDuplicated": "Dokument duplikovaný",
     "duplicateError": "Duplikovanie zlyhalo",
+    "documentCloned": "Stránka sklonovaná",
+    "cloneError": "Klonovanie zlyhalo",
     "documentRenamed": "Dokument premenovaný",
     "renameError": "Premenovanie zlyhalo",
     "documentMoved": "Dokument presunutý",

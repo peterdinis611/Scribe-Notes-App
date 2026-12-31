@@ -30,10 +30,10 @@ class ScribeAiParityTests(unittest.TestCase):
     def test_plan_tools_from_allowed(self) -> None:
         tools = plan_tools_from_question(
             "what tasks are open?",
-            ["tasks", "task_rank", "library_search"],
+            ["tasks", "rank_tasks", "library_answer"],
             limit=3,
         )
-        self.assertTrue("tasks" in tools or "task_rank" in tools)
+        self.assertTrue("tasks" in tools or "rank_tasks" in tools)
 
     def test_prompts_document_chat(self) -> None:
         system = system_prompt(PromptKind.DOCUMENT_CHAT)

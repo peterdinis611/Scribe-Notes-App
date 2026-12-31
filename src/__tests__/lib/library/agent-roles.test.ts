@@ -79,6 +79,7 @@ describe('agent roles', () => {
   it('researcher role owns research recipes and tools', async () => {
     const { getAgentRole, normalizeAgentRoleId } = await import('@/lib/library/agent-roles')
     expect(normalizeAgentRoleId('researcher')).toBe('researcher')
+    expect(normalizeAgentRoleId('vyskum')).toBe('researcher')
     const researcher = getAgentRole('researcher')
     expect(researcher.recipeIds).toEqual(['deep_research', 'research_pass'])
     expect(researcher.tools).toEqual(

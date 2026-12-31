@@ -24,7 +24,7 @@ pub fn plan_tools_from_question(
     }
     // Soft fallback: first allowed research-ish tools.
     if out.is_empty() {
-        for tool in ["library_search", "document_answer", "timeline", "tasks"] {
+        for tool in ["library_answer", "document_answer", "timeline", "tasks"] {
             if allowed_tools.iter().any(|item| item == tool) {
                 out.push(tool.to_string());
             }
@@ -39,14 +39,17 @@ pub fn plan_tools_from_question(
 fn tools_for_intent(intent: &str) -> &'static [&'static str] {
     match intent {
         "summarize" | "summary" => &["summarize", "section_summaries", "document_answer"],
-        "tasks" | "todo" => &["tasks", "task_rank", "open_loops"],
-        "search" | "find" => &["library_search", "document_answer", "citation_pack"],
+        "tasks" | "todo" => &["tasks", "rank_tasks", "open_loops"],
+        "search" | "find" => &["library_answer", "document_answer", "citations"],
         "timeline" | "dates" => &["timeline", "dates", "forward_plan", "roadmap"],
         "roadmap" | "milestones" => &["roadmap", "forward_plan", "outline"],
         "rewrite" | "polish" => &["rewrite", "tone"],
-        "research" => &["research_pack", "library_search", "citation_pack"],
-        "meeting" => &["meeting_notes", "commitments", "tasks"],
-        _ => &["library_search", "document_answer"],
+        "research" | "research_pack" => &["research_pack", "library_answer", "citations"],
+        "translate" => &["translate", "document_answer"],
+        "export_snippet" => &["export_snippet", "summarize"],
+        "contradictions" => &["contradictions", "compare_notes"],
+        "meeting" => &["meeting", "commitments", "tasks"],
+        _ => &["library_answer", "document_answer"],
     }
 }
 
@@ -58,10 +61,10 @@ mod tests {
     fn plans_from_allowed_set() {
         let allowed = vec![
             "tasks".into(),
-            "task_rank".into(),
-            "library_search".into(),
+            "rank_tasks".into(),
+            "library_answer".into(),
         ];
         let plan = plan_tools_from_question("what tasks are open?", &allowed, 3);
-        assert!(plan.iter().any(|tool| tool == "tasks" || tool == "task_rank"));
+        assert!(plan.iter().any(|tool| tool == "tasks" || tool == "rank_tasks"));
     }
 }

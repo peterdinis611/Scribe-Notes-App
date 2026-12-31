@@ -25,6 +25,7 @@
     "tryAgain": "Try again",
     "total": "{{count}} total",
     "copySuffix": "(copy)",
+    "cloneSuffix": "(clone)",
     "delete": "Delete",
     "restore": "Restore",
     "undo": "Undo",
@@ -105,6 +106,10 @@
     "convertImages": "Convert images…",
     "goHome": "Go to home",
     "closeDocument": "Close document",
+    "clonePage": "Clone page",
+    "duplicate": "Duplicate",
+    "moveToTrash": "Move to trash",
+    "openTrash": "Open trash",
     "revealInFinder": "Reveal in Finder",
     "saveAsTemplate": "Save as template…",
     "pdfPreview": "PDF preview",
@@ -208,6 +213,9 @@
     "focusOn": "Enable focus mode",
     "focusOff": "Disable focus mode",
     "duplicate": "Duplicate document",
+    "clonePage": "Clone page",
+    "moveToTrash": "Move to trash",
+    "openTrash": "Open trash",
     "moveToFolder": "Move to folder",
     "pinDocument": "Pin document",
     "unpinDocument": "Unpin document",
@@ -2969,6 +2977,9 @@
     "close": "Close tab",
     "closeOthers": "Close others",
     "closeAll": "Close all tabs",
+    "clonePage": "Clone page",
+    "duplicate": "Duplicate",
+    "moveToTrash": "Move to trash",
     "closeAllShort": "Close all",
     "pin": "Pin tab",
     "unpin": "Unpin tab",
@@ -3227,6 +3238,8 @@
     "rootFolder": "Root (no folder)",
     "noFoldersYet": "Create a folder first.",
     "openDocument": "Open",
+    "duplicate": "Duplicate",
+    "clonePage": "Clone page",
     "rootLibrary": "Library root",
     "tagCount_one": "{{count}} tag",
     "tagCount_other": "{{count}} tags",
@@ -3699,6 +3712,30 @@
       "research": {
         "label": "Research pass",
         "hint": "Citations + related + timeline"
+      },
+      "deepresearch": {
+        "label": "Deep research",
+        "hint": "Research pack + citations + related + timeline"
+      },
+      "contradictions": {
+        "label": "Contradictions",
+        "hint": "Compare claims with another note (paste its id)"
+      },
+      "citations": {
+        "label": "Citations",
+        "hint": "Find sources for a claim"
+      },
+      "morning": {
+        "label": "Morning brief",
+        "hint": "Dates + open loops + plan + roadmap"
+      },
+      "snippet": {
+        "label": "Export snippet",
+        "hint": "Markdown snippet from this note or selection"
+      },
+      "applypolish": {
+        "label": "Polish & apply",
+        "hint": "Grammar + spellcheck + rewrite"
       }
     },
     "send": "Run",
@@ -4624,6 +4661,8 @@
     "pdfHighlightsError": "Could not import PDF highlights",
     "documentDuplicated": "Document duplicated",
     "duplicateError": "Duplication failed",
+    "documentCloned": "Page cloned",
+    "cloneError": "Could not clone page",
     "documentRenamed": "Document renamed",
     "renameError": "Rename failed",
     "documentMoved": "Document moved",

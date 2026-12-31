@@ -25,6 +25,7 @@
     "tryAgain": "Próbálja újra",
     "total": "{{count}} összesen",
     "copySuffix": "(másolat)",
+    "cloneSuffix": "(klón)",
     "delete": "Törlés",
     "restore": "Visszaállítás",
     "undo": "Visszavonás",
@@ -105,6 +106,10 @@
     "convertImages": "Képek konvertálása…",
     "goHome": "Ugrás a kezdőlapra",
     "closeDocument": "Dokumentum bezárása",
+    "clonePage": "Oldal klónozása",
+    "duplicate": "Duplikálás",
+    "moveToTrash": "Áthelyezés a Kukába",
+    "openTrash": "Kuka megnyitása",
     "revealInFinder": "Megjelenítés a Finderben",
     "saveAsTemplate": "Mentés sablonként…",
     "pdfPreview": "PDF előnézet",
@@ -208,6 +213,9 @@
     "focusOn": "Fókusz mód engedélyezése",
     "focusOff": "Fókusz mód letiltása",
     "duplicate": "Dokumentum duplikálása",
+    "clonePage": "Oldal klónozása",
+    "moveToTrash": "Áthelyezés a Kukába",
+    "openTrash": "Kuka megnyitása",
     "moveToFolder": "Áthelyezés mappába",
     "pinDocument": "Dokumentum rögzítése",
     "unpinDocument": "Dokumentum feloldása",
@@ -2969,6 +2977,9 @@
     "close": "Lap bezárása",
     "closeOthers": "Többi bezárása",
     "closeAll": "Összes lap bezárása",
+    "clonePage": "Oldal klónozása",
+    "duplicate": "Duplikálás",
+    "moveToTrash": "Áthelyezés a Kukába",
     "closeAllShort": "Mind bezár",
     "pin": "Lap rögzítése",
     "unpin": "Lap feloldása",
@@ -3227,6 +3238,8 @@
     "rootFolder": "Gyökér (nincs mappa)",
     "noFoldersYet": "Először hozzon létre egy mappát.",
     "openDocument": "Megnyitás",
+    "duplicate": "Másolat",
+    "clonePage": "Oldal klónozása",
     "rootLibrary": "Könyvtár gyökere",
     "tagCount_one": "{{count}} címke",
     "tagCount_other": "{{count}} címkék",
@@ -3699,6 +3712,30 @@
       "research": {
         "label": "Kutatási átvitel",
         "hint": "Hivatkozások + kapcsolódó + idővonal"
+      },
+      "deepresearch": {
+        "label": "Mély kutatás",
+        "hint": "Research pack + hivatkozások + kapcsolódó + idővonal"
+      },
+      "contradictions": {
+        "label": "Ellentmondások",
+        "hint": "Állítások összevetése egy másik jegyzettel (illeszd be az id-jét)"
+      },
+      "citations": {
+        "label": "Hivatkozások",
+        "hint": "Források keresése egy állításhoz"
+      },
+      "morning": {
+        "label": "Reggeli brief",
+        "hint": "Dátumok + nyitott hurkok + terv + ütemterv"
+      },
+      "snippet": {
+        "label": "Részlet exportálása",
+        "hint": "Markdown részlet a jegyzetből vagy kijelölésből"
+      },
+      "applypolish": {
+        "label": "Csiszolás és beszúrás",
+        "hint": "Nyelvtan + helyesírás + átírás"
       }
     },
     "send": "Futtatás",
@@ -4624,6 +4661,8 @@
     "pdfHighlightsError": "Nem sikerült a PDF kiemeléseket importálni",
     "documentDuplicated": "Dokumentum megkettőzve",
     "duplicateError": "Megkettőzés sikertelen",
+    "documentCloned": "Oldal klónozva",
+    "cloneError": "A klónozás nem sikerült",
     "documentRenamed": "Dokumentum átnevezve",
     "renameError": "Átnevezés sikertelen",
     "documentMoved": "Dokumentum áthelyezve",

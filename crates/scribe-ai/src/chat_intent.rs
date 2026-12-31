@@ -30,6 +30,8 @@ fn intent_rules() -> &'static [(&'static str, &'static [&'static str])] {
                 "@proofreader",
                 "@study",
                 "@developer",
+                "@researcher",
+                "@research",
                 "@general",
             ],
         ),
@@ -536,6 +538,53 @@ fn intent_rules() -> &'static [(&'static str, &'static [&'static str])] {
                 "nekonzistentne pojmy",
             ],
         ),
+        (
+            "research_pack",
+            &[
+                "research pack",
+                "deep research",
+                "literature review",
+                "research this",
+                "paper notes",
+                "vyskumna sada",
+                "hlboky vyskum",
+                "vyskum tejto",
+                "vyskum",
+            ],
+        ),
+        (
+            "translate",
+            &[
+                "translate",
+                "translation",
+                "preloz",
+                "prelozit",
+                "preklad",
+                "do anglictiny",
+                "do slovenciny",
+            ],
+        ),
+        (
+            "timeline",
+            &[
+                "timeline",
+                "chronology",
+                "chronological",
+                "casova os",
+                "chronologia",
+            ],
+        ),
+        (
+            "export_snippet",
+            &[
+                "export snippet",
+                "export markdown",
+                "save snippet",
+                "uloz vyrezok",
+                "exportuj vyrezok",
+                "markdown snippet",
+            ],
+        ),
     ]
 }
 
@@ -628,5 +677,10 @@ mod tests {
         assert_eq!(match_agent_intents("please handoff now"), vec!["handoff"]);
         assert_eq!(match_agent_intents("ingest files from sandbox"), vec!["files_ingest"]);
         assert_eq!(match_agent_intents("plan ahead next steps"), vec!["forward_plan"]);
+        assert_eq!(match_agent_intents("deep research this note"), vec!["research_pack"]);
+        assert_eq!(match_agent_intents("translate this to english"), vec!["translate"]);
+        assert_eq!(match_agent_intents("show the timeline"), vec!["timeline"]);
+        assert_eq!(match_agent_intents("export snippet as markdown"), vec!["export_snippet"]);
+        assert_eq!(match_agent_intents("@researcher cite papers"), vec!["handoff", "citations"]);
     }
 }

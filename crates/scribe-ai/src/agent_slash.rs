@@ -824,6 +824,78 @@ fn slash_catalog() -> &'static [SlashDef] {
             pass_args: true,
             default_goal_key: None,
         },
+        SlashDef {
+            id: "deepresearch",
+            name: "deepresearch",
+            aliases: &["deep-research", "hlboky", "hlbokyvyskum"],
+            label_key: "agent.slash.deepresearch.label",
+            hint_key: "agent.slash.deepresearch.hint",
+            scopes: &[Document, Any],
+            tools: &[],
+            recipe_id: Some("deep_research"),
+            pass_args: true,
+            default_goal_key: None,
+        },
+        SlashDef {
+            id: "contradictions",
+            name: "contradictions",
+            aliases: &["rozpory", "protirecenia"],
+            label_key: "agent.slash.contradictions.label",
+            hint_key: "agent.slash.contradictions.hint",
+            scopes: &[Document, Any],
+            tools: &["contradictions"],
+            recipe_id: None,
+            pass_args: true,
+            default_goal_key: Some("agent.tools.contradictions"),
+        },
+        SlashDef {
+            id: "citations",
+            name: "citations",
+            aliases: &["citacie", "cite"],
+            label_key: "agent.slash.citations.label",
+            hint_key: "agent.slash.citations.hint",
+            scopes: &[Document, Library, Any],
+            tools: &["citations"],
+            recipe_id: None,
+            pass_args: true,
+            default_goal_key: Some("agent.tools.citations"),
+        },
+        SlashDef {
+            id: "morning",
+            name: "morning",
+            aliases: &["rano", "morningbrief"],
+            label_key: "agent.slash.morning.label",
+            hint_key: "agent.slash.morning.hint",
+            scopes: &[Document, Library, Any],
+            tools: &[],
+            recipe_id: Some("morning_brief"),
+            pass_args: false,
+            default_goal_key: None,
+        },
+        SlashDef {
+            id: "snippet",
+            name: "snippet",
+            aliases: &["export", "vyrezok"],
+            label_key: "agent.slash.snippet.label",
+            hint_key: "agent.slash.snippet.hint",
+            scopes: &[Document, Any],
+            tools: &["export_snippet"],
+            recipe_id: None,
+            pass_args: false,
+            default_goal_key: Some("agent.tools.export_snippet"),
+        },
+        SlashDef {
+            id: "applypolish",
+            name: "applypolish",
+            aliases: &["polishapply", "vylepsiaplikuj"],
+            label_key: "agent.slash.applypolish.label",
+            hint_key: "agent.slash.applypolish.hint",
+            scopes: &[Document, Any],
+            tools: &[],
+            recipe_id: Some("polish_and_apply"),
+            pass_args: false,
+            default_goal_key: None,
+        },
     ]
 }
 
@@ -1115,6 +1187,30 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
+        match parse_agent_slash("/deepresearch sources", "document") {
+            ParsedAgentSlash::Ok { recipe_id, .. } => {
+                assert_eq!(recipe_id.as_deref(), Some("deep_research"));
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        match parse_agent_slash("/contradictions", "document") {
+            ParsedAgentSlash::Ok { force_tools, .. } => {
+                assert_eq!(force_tools, vec!["contradictions"]);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        match parse_agent_slash("/morning", "document") {
+            ParsedAgentSlash::Ok { recipe_id, .. } => {
+                assert_eq!(recipe_id.as_deref(), Some("morning_brief"));
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        match parse_agent_slash("/snippet", "document") {
+            ParsedAgentSlash::Ok { force_tools, .. } => {
+                assert_eq!(force_tools, vec!["export_snippet"]);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]
@@ -1131,6 +1227,12 @@ mod tests {
             "tolibrary",
             "codepass",
             "codeaudit",
+            "deepresearch",
+            "contradictions",
+            "citations",
+            "morning",
+            "snippet",
+            "applypolish",
         ] {
             assert!(
                 all.iter().any(|c| c.id == id),
@@ -1148,5 +1250,9 @@ mod tests {
         assert!(document.iter().any(|c| c.id == "template"));
         assert!(document.iter().any(|c| c.id == "codepass"));
         assert!(document.iter().any(|c| c.id == "codeaudit"));
+        assert!(document.iter().any(|c| c.id == "deepresearch"));
+        assert!(document.iter().any(|c| c.id == "snippet"));
+        assert!(library.iter().any(|c| c.id == "citations"));
+        assert!(library.iter().any(|c| c.id == "morning"));
     }
 }

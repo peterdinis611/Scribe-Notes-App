@@ -3,6 +3,8 @@ import type { Editor } from '@tiptap/react'
 import {
   cacheDocument,
   hashContent,
+  isEmptyDocumentContent,
+  peekCachedDocument,
 } from '@/lib/cache/document-cache'
 import { flushPendingWrites, updateDocument } from '@/lib/db/api'
 import { applyDiskPersistResult } from '@/lib/disk-sync'
@@ -77,6 +79,19 @@ export function useDocumentAutoSave({
 
       const contentHash = hashContent(contentJson)
       if (contentHash === lastPersistedHashRef.current) return true
+
+      // TipTap can mount empty (immediatelyRender: false) before the cloned body
+      // is applied. Never persist that blank editor over a page that still has content.
+      if (lastPersistedHashRef.current == null) {
+        const cached = peekCachedDocument(docId)
+        if (
+          cached &&
+          !isEmptyDocumentContent(cached.contentJson) &&
+          isEmptyDocumentContent(contentJson)
+        ) {
+          return true
+        }
+      }
 
       const title = manualTitleIdsRef.current.has(docId)
         ? activeDocumentRef.current?.title ?? extractTitleFromContent(contentJson)

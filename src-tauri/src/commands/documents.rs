@@ -440,7 +440,7 @@ pub fn duplicate_document(
 
     let source = conn
         .query_row(
-            &format!("{DOCUMENT_SELECT} WHERE id = ?1"),
+            &format!("{DOCUMENT_SELECT} WHERE id = ?1 AND deleted_at IS NULL"),
             params![input.id],
             map_document,
         )
@@ -459,9 +459,19 @@ pub fn duplicate_document(
     let content_json =
         storage::duplicate_document_assets(&dir, &source.id, &new_id, &source.content_json)?;
 
+    let tags_json = serde_json::to_string(&source.tags).unwrap_or_else(|_| "[]".to_string());
     conn.execute(
-        "INSERT INTO documents (id, title, content_json, folder_id, file_path, created_at, updated_at, library_id) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5, ?6)",
-        params![new_id, title, content_json, source.folder_id, now, crate::libraries::active_library_id(&conn)],
+        "INSERT INTO documents (id, title, content_json, folder_id, file_path, created_at, updated_at, tags, vault_verifier, library_id) VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5, ?6, ?7, ?8)",
+        params![
+            new_id,
+            title,
+            content_json,
+            source.folder_id,
+            now,
+            tags_json,
+            source.vault_verifier,
+            crate::libraries::active_library_id(&conn)
+        ],
     )
     .map_err(|e| e.to_string())?;
 

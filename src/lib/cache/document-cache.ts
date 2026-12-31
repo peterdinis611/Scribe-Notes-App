@@ -55,6 +55,28 @@ function parseDocumentContent(contentJson: string): JSONContent {
   return { type: 'doc', content: [{ type: 'paragraph' }] }
 }
 
+function nodeHasVisibleContent(node: JSONContent | undefined): boolean {
+  if (!node || typeof node !== 'object') return false
+  if (node.type === 'text') return Boolean(node.text && node.text.length > 0)
+  if (Array.isArray(node.content) && node.content.some((child) => nodeHasVisibleContent(child))) {
+    return true
+  }
+  return Boolean(node.type && node.type !== 'doc' && node.type !== 'paragraph')
+}
+
+/** True when TipTap JSON is an empty writing page (no text or blocks). */
+export function isEmptyDocumentContent(contentJson: string): boolean {
+  try {
+    const parsed = JSON.parse(contentJson) as JSONContent
+    if (!parsed || typeof parsed !== 'object') return false
+    if (parsed.type !== 'doc') return false
+    return !nodeHasVisibleContent(parsed)
+  } catch {
+    // Ciphertext / corrupt JSON is stored content, not an empty page.
+    return false
+  }
+}
+
 function ensureHash(entry: CacheEntry): string {
   if (entry.contentHash === null) {
     entry.contentHash = hashContent(entry.document.contentJson)

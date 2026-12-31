@@ -124,6 +124,17 @@ describe('applyAgentOptimize', () => {
     expect(tools).toEqual(['summarize'])
   })
 
+  it('drops research_pack and timeline when preferFast', () => {
+    const tools = applyAgentOptimize(['summarize', 'research_pack', 'timeline', 'translate'], {
+      maxSteps: 4,
+      preferFast: true,
+      preferredTools: [],
+      disabledTools: [],
+      quietHours: false,
+    })
+    expect(tools).toEqual(['summarize', 'translate'])
+  })
+
   it('boosts preferred and removes disabled', () => {
     const tools = applyAgentOptimize(['summarize', 'tasks', 'outline'], {
       maxSteps: 3,

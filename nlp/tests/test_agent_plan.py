@@ -37,12 +37,20 @@ class AgentPlanTests(unittest.TestCase):
         self.assertIn("code_brief", match_agent_intents("code review for this module"))
         self.assertIn("code_brief", match_agent_intents("explain this rust code"))
         self.assertIn("code_brief", match_agent_intents("vysvetli python"))
+        self.assertIn("research_pack", match_agent_intents("deep research this note"))
+        self.assertIn("translate", match_agent_intents("translate this to english"))
+        self.assertIn("timeline", match_agent_intents("show the timeline"))
+        self.assertIn("export_snippet", match_agent_intents("export snippet as markdown"))
 
     def test_role_boost_soft_adds_persona_tools(self) -> None:
         plan = plan_agent_goal("please review this", role="proofreader", max_tools=3)
         self.assertTrue(set(plan["tools"]) & {"spellcheck", "grammar", "style"})
         dev = plan_agent_goal("please review this", role="developer", max_tools=3)
         self.assertTrue(set(dev["tools"]) & {"code_brief", "explain", "files_answer"})
+        research = plan_agent_goal("please review this", role="researcher", max_tools=3)
+        self.assertTrue(
+            set(research["tools"]) & {"research_pack", "citations", "similar", "timeline"}
+        )
 
     def test_brief_runs_new_document_tools(self) -> None:
         text = (

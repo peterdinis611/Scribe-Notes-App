@@ -571,6 +571,8 @@ impl ScribeMcp {
                     "librarian",
                     "proofreader",
                     "study",
+                    "developer",
+                    "researcher",
                     "general",
                 ]
                 .into_iter()

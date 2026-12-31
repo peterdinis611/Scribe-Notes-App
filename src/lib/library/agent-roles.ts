@@ -308,6 +308,7 @@ export function isAgentRoleId(value: unknown): value is AgentRoleId {
 /** Map legacy dock persona ids. */
 export function normalizeAgentRoleId(value: unknown): AgentRoleId {
   if (value === 'spellcheck') return 'proofreader'
+  if (value === 'research' || value === 'vyskum' || value === 'papers') return 'researcher'
   if (isAgentRoleId(value)) return value
   return 'general'
 }

@@ -25,6 +25,7 @@
     "tryAgain": "Zkusit znovu",
     "total": "{{count}} celkem",
     "copySuffix": "(kopie)",
+    "cloneSuffix": "(klon)",
     "delete": "Smazat",
     "restore": "Obnovit",
     "undo": "Vrátit",
@@ -105,6 +106,10 @@
     "convertImages": "Převést obrázky…",
     "goHome": "Přejít domů",
     "closeDocument": "Zavřít dokument",
+    "clonePage": "Klonovat stránku",
+    "duplicate": "Duplikovat",
+    "moveToTrash": "Přesunout do koše",
+    "openTrash": "Otevřít koš",
     "revealInFinder": "Zobrazit ve Finderu",
     "saveAsTemplate": "Uložit jako šablonu…",
     "pdfPreview": "Náhled PDF",
@@ -208,6 +213,9 @@
     "focusOn": "Povolit režim soustředění",
     "focusOff": "Zakázat režim soustředění",
     "duplicate": "Duplikovat dokument",
+    "clonePage": "Klonovat stránku",
+    "moveToTrash": "Přesunout do koše",
+    "openTrash": "Otevřít koš",
     "moveToFolder": "Přesunout do složky",
     "pinDocument": "Připnout dokument",
     "unpinDocument": "Odepnout dokument",
@@ -2969,6 +2977,9 @@
     "close": "Zavřít kartu",
     "closeOthers": "Zavřít ostatní",
     "closeAll": "Zavřít všechny karty",
+    "clonePage": "Klonovat stránku",
+    "duplicate": "Duplikovat",
+    "moveToTrash": "Přesunout do koše",
     "closeAllShort": "Zavřít vše",
     "pin": "Připnout kartu",
     "unpin": "Odepnout kartu",
@@ -3227,6 +3238,8 @@
     "rootFolder": "Kořen (žádná složka)",
     "noFoldersYet": "Nejprve vytvořte složku.",
     "openDocument": "Otevřít",
+    "duplicate": "Duplikovat",
+    "clonePage": "Klonovat stránku",
     "rootLibrary": "Kořen knihovny",
     "tagCount_one": "{{count}} štítek",
     "tagCount_other": "{{count}} štítky",
@@ -3699,6 +3712,30 @@
       "research": {
         "label": "Výzkumný průkaz",
         "hint": "Citace + související + časová osa"
+      },
+      "deepresearch": {
+        "label": "Hluboký výzkum",
+        "hint": "Research pack + citace + související + časová osa"
+      },
+      "contradictions": {
+        "label": "Rozpory",
+        "hint": "Porovnat tvrzení s jinou poznámkou (vložit její id)"
+      },
+      "citations": {
+        "label": "Citace",
+        "hint": "Najít zdroje k tvrzení"
+      },
+      "morning": {
+        "label": "Ranní brief",
+        "hint": "Data + otevřené smyčky + plán + roadmapa"
+      },
+      "snippet": {
+        "label": "Export úryvku",
+        "hint": "Markdown úryvek z poznámky nebo výběru"
+      },
+      "applypolish": {
+        "label": "Vylepšit a vložit",
+        "hint": "Gramatika + pravopis + přepis"
       }
     },
     "send": "Spustit",
@@ -4624,6 +4661,8 @@
     "pdfHighlightsError": "Nelze importovat zvýraznění PDF",
     "documentDuplicated": "Dokument duplikován",
     "duplicateError": "Duplikace selhala",
+    "documentCloned": "Stránka klonována",
+    "cloneError": "Klonování selhalo",
     "documentRenamed": "Dokument přejmenován",
     "renameError": "Přejmenování selhalo",
     "documentMoved": "Dokument přesunut",
