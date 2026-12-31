@@ -446,7 +446,7 @@ The SQLite schema is versioned in `src-tauri/src/db/migrations.rs` (and shared h
 
 ## Version
 
-Current version: **5.3.0**
+Current version: **5.5.3**
 
 ## Privacy
 
