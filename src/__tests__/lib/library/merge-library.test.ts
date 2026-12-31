@@ -92,6 +92,11 @@ describe('library document helpers', () => {
     expect(next.map((doc) => doc.id)).toEqual(['new', 'old'])
   })
 
+  it('copies tags from a duplicated document onto the library summary', () => {
+    const copy = { ...document('copy', 'Memo (kópia)'), tags: ['práca'] }
+    expect(documentToSummary(copy).tags).toEqual(['práca'])
+  })
+
   it('replaces an existing summary when prepending the same id', () => {
     const current = [summary('new', 10, { title: 'Stale' })]
     const next = prependDocumentSummary(current, document('new', 'Fresh'))

@@ -188,8 +188,27 @@ export const fetchDocumentFresh = async (id: string) => {
 export const createDocument = async (input: CreateDocumentInput) =>
   cacheDocument(await invoke<Document>('create_document', { input }))
 
-export const duplicateDocument = async (id: string, title?: string) =>
-  cacheDocument(await invoke<Document>('duplicate_document', { input: { id, title } }))
+export const duplicateDocument = async (id: string, title?: string) => {
+  const raw = await invoke<Document>('duplicate_document', { input: { id, title } })
+  const { folders } = await vaultContext()
+
+  // Password-protected notes keep a per-id unlock session. Copy it onto the clone
+  // so the duplicate can decrypt with the same password instead of opening blank.
+  if (raw.vaultVerifier) {
+    const { getDocumentPassword, isDocumentUnlocked, unlockDocument } = await import(
+      '@/lib/vault/session'
+    )
+    if (isDocumentUnlocked(id)) {
+      const password = getDocumentPassword(id)
+      if (password) {
+        await unlockDocument(raw.id, password, raw.vaultVerifier)
+      }
+    }
+  }
+
+  const decrypted = await maybeDecryptDocument(raw, folders)
+  return cacheDocument(isVaultCipherJson(decrypted.contentJson) ? raw : decrypted)
+}
 
 export const updateDocument = async (input: UpdateDocumentInput) => {
   const next = { ...input }

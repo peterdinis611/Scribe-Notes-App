@@ -20,7 +20,7 @@ export function documentToSummary(
     updatedAt: doc.updatedAt,
     isFavorite: previous?.isFavorite ?? false,
     isPinned: previous?.isPinned ?? false,
-    tags: previous?.tags ?? [],
+    tags: doc.tags ?? previous?.tags ?? [],
     deletedAt: previous?.deletedAt ?? null,
   }
 }

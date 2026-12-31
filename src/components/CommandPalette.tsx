@@ -40,6 +40,7 @@ import {
   Replace,
   RotateCcw,
   Tag,
+  Trash2,
   LayoutGrid,
   Move,
   Mic,
@@ -86,7 +87,6 @@ import { useLocaleOptions } from '@/components/LocaleSelect'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
   createNamedRevision,
-  duplicateDocument,
   findDocumentsByTitle,
   getDocument,
   listCommentThreads,
@@ -113,6 +113,8 @@ import { getCachedParsedContent, peekCachedDocument } from '@/lib/cache/document
 import { prefetchDocument } from '@/lib/cache/prefetch-document'
 import { isCanvasContent } from '@/lib/canvas/types'
 import { prependDocumentSummary } from '@/lib/db/library-sync'
+import { duplicateAndOpenDocument } from '@/lib/duplicate-and-open-document'
+import { trashDocumentWithUndo } from '@/lib/trash-document'
 import { ROUTES } from '@/lib/routes'
 import { useDebouncer } from '@/lib/pacer'
 import { cn } from '@/lib/utils'
@@ -139,6 +141,7 @@ import {
   setSecondaryDocumentId,
   setShareDialogOpen,
   setSidebarOpen,
+  setTrashOpen,
   setLibraryView,
   setStatsPanelOpen,
   toggleFocusMode,
@@ -948,15 +951,13 @@ export function CommandPalette() {
               run: () => {
                 void (async () => {
                   try {
-                    const copy = await duplicateDocument(
-                      activeDocument.id,
-                      `${activeDocument.title} ${t('common.copySuffix')}`,
-                    )
-                    dispatch(updateDocuments((prev) => prependDocumentSummary(prev, copy)))
-                    dispatch(setActiveDocumentId(copy.id))
-                    dispatch(setActiveDocument(copy))
+                    const copy = await duplicateAndOpenDocument({
+                      sourceId: activeDocument.id,
+                      title: `${activeDocument.title} ${t('common.copySuffix')}`,
+                      dispatch,
+                      navigate,
+                    })
                     toast.success(t('toasts.documentDuplicated'), copy.title)
-                    navigate(ROUTES.document(copy.id))
                   } catch (error) {
                     toast.error(
                       t('toasts.duplicateError'),
@@ -975,6 +976,25 @@ export function CommandPalette() {
               run: () => {
                 dispatch(setCommandPaletteOpen(false))
                 dispatch(setMoveDocumentPickerOpen(true))
+              },
+            },
+            {
+              type: 'action' as const,
+              id: 'move-to-trash',
+              label: t('commandPalette.moveToTrash'),
+              hint: activeDocument.title,
+              icon: <Trash2 className="h-4 w-4" />,
+              run: () => {
+                void trashDocumentWithUndo({
+                  id: activeDocument.id,
+                  documents,
+                  activeId: activeDocumentId,
+                  openDocumentIds,
+                  secondaryDocumentId,
+                  dispatch,
+                  navigate,
+                  t: (key, options) => t(key, options),
+                })
               },
             },
             {
@@ -1005,6 +1025,16 @@ export function CommandPalette() {
             },
           ]
         : []),
+      {
+        type: 'action',
+        id: 'open-trash',
+        label: t('commandPalette.openTrash'),
+        icon: <Trash2 className="h-4 w-4" />,
+        run: () => {
+          dispatch(setCommandPaletteOpen(false))
+          dispatch(setTrashOpen(true))
+        },
+      },
       {
         type: 'action',
         id: 'library-find-replace',

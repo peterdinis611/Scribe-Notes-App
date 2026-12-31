@@ -14,8 +14,8 @@ describe('WhatsNew highlights', () => {
     expect(WHATS_NEW_50_TAG_KEYS).toEqual(['localAi', 'library', 'agent'])
   })
 
-  it('matches app version 5.5.2', () => {
-    expect(APP_VERSION).toBe('5.5.2')
+  it('matches app version 5.5.3', () => {
+    expect(APP_VERSION).toBe('5.5.3')
     expect(APP_SHORT_VERSION).toBe('5.5')
   })
 })

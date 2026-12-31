@@ -76,6 +76,8 @@ import { useEditorHotkeys } from '@/hooks/useEditorHotkeys'
 import {
   getCachedContentHash,
   getCachedParsedContent,
+  isEmptyDocumentContent,
+  peekCachedDocument,
 } from '@/lib/cache/document-cache'
 import { useEditorViewEffect, setEditorContent, useEditorReady, isEditorViewReady } from '@/lib/editor/view-ready'
 import { resolvePageLayout } from '@/lib/editor/page-layout'
@@ -146,16 +148,25 @@ export function DocumentEditor() {
   const queueSaveRef = useRef<(docId: string) => void>(() => {})
   const activeIdRef = useRef(activeId)
   const viewModeRef = useRef(viewMode)
+  /** Document this editor instance owns. Stays stable if Redux activeId changes before unmount. */
+  const mountedDocumentIdRef = useRef(activeId)
 
   activeDocumentRef.current = activeDocument
   manualTitleIdsRef.current = new Set(manualTitleIds)
   activeIdRef.current = activeId
   viewModeRef.current = viewMode
 
+  const editorDocument =
+    activeDocument?.id === activeId
+      ? activeDocument
+      : activeId
+        ? peekCachedDocument(activeId)
+        : null
+
   const initialContent = useMemo(() => {
-    if (!activeDocument) return undefined
-    return getCachedParsedContent(activeDocument)
-  }, [activeDocument?.id])
+    if (!editorDocument) return undefined
+    return getCachedParsedContent(editorDocument)
+  }, [editorDocument])
 
   const handleInsertImages = useCallback(
     async (files: File[], pos?: number) => {
@@ -226,11 +237,12 @@ export function DocumentEditor() {
       attributes: editorAttributes,
     },
     onUpdate: () => {
-      if (!activeIdRef.current || viewModeRef.current !== 'rich') return
-      queueSaveRef.current(activeIdRef.current)
+      const documentId = mountedDocumentIdRef.current
+      if (!documentId || viewModeRef.current !== 'rich') return
+      queueSaveRef.current(documentId)
       emitPluginLifecycle({
         type: 'documentSave',
-        documentId: activeIdRef.current,
+        documentId,
         title: activeDocumentRef.current?.title ?? '',
       })
     },
@@ -294,7 +306,7 @@ export function DocumentEditor() {
 
   const { queueSave, flushSave, editorContentHashRef, lastPersistedHashRef } = useDocumentAutoSave({
     editor,
-    activeId,
+    activeId: mountedDocumentIdRef.current ?? activeId,
     viewMode,
     markdownDraftRef,
     manualTitleIdsRef,
@@ -613,9 +625,22 @@ export function DocumentEditor() {
 
   // Seed hashes from the document already passed as TipTap `content` so the
   // view-sync effect does not parse + setContent a second time on open.
+  // Wait until the editor exists: immediatelyRender is false, so hashing first
+  // would mark a blank TipTap instance as already loaded and skip setContent.
   useEffect(() => {
-    const doc = activeDocumentRef.current
+    if (!editorReady || !editor) return
+    const doc =
+      activeDocumentRef.current?.id === activeId
+        ? activeDocumentRef.current
+        : activeId
+          ? peekCachedDocument(activeId)
+          : null
     if (doc && doc.id === activeId) {
+      if (editor.isEmpty && !isEmptyDocumentContent(doc.contentJson)) {
+        editorContentHashRef.current = null
+        lastPersistedHashRef.current = null
+        return
+      }
       const hash = getCachedContentHash(doc)
       editorContentHashRef.current = hash
       lastPersistedHashRef.current = hash
@@ -623,7 +648,7 @@ export function DocumentEditor() {
     }
     editorContentHashRef.current = null
     lastPersistedHashRef.current = null
-  }, [activeId, editorContentHashRef, lastPersistedHashRef])
+  }, [activeId, editor, editorReady, editorContentHashRef, lastPersistedHashRef])
 
   useEffect(() => {
     dispatch(setFindReplaceOpen(false))
@@ -632,10 +657,14 @@ export function DocumentEditor() {
   useEditorViewEffect(
     editor,
     (currentEditor) => {
-      if (!activeDocument) return
+      if (!activeDocument || activeDocument.id !== activeId) return
 
       const incomingHash = getCachedContentHash(activeDocument)
-      if (incomingHash === editorContentHashRef.current) return
+      if (incomingHash === editorContentHashRef.current) {
+        if (!(currentEditor.isEmpty && !isEmptyDocumentContent(activeDocument.contentJson))) {
+          return
+        }
+      }
 
       // Never replace live document content while the user is typing in it.
       if (currentEditor.isFocused) return

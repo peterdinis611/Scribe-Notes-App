@@ -48,6 +48,7 @@ import {
 import { printDocumentFromContent } from '@/lib/export/print-document'
 import { ROUTES, useSettingsSections } from '@/lib/routes'
 import { closeActiveDocumentAndMaybeHome, goToHome } from '@/lib/navigation'
+import { trashDocumentWithUndo } from '@/lib/trash-document'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { editorRefs } from '@/store/editorRefs'
@@ -57,6 +58,7 @@ import {
   setSaveStatus,
   setReadingMode,
   setShareDialogOpen,
+  setTrashOpen,
   updateDocuments,
 } from '@/store/documentsSlice'
 import { setTemplatePickerOpen } from '@/store/settingsSlice'
@@ -203,8 +205,10 @@ function PluginsChrome() {
 
 function EditorChrome() {
   const document = useAppSelector((state) => state.documents.activeDocument)
+  const documents = useAppSelector((state) => state.documents.documents)
   const activeId = useAppSelector((state) => state.documents.activeDocumentId)
   const openDocumentIds = useAppSelector((state) => state.documents.openDocumentIds)
+  const secondaryDocumentId = useAppSelector((state) => state.documents.secondaryDocumentId)
   const pinnedDocumentIds = useAppSelector((state) => state.documents.pinnedDocumentIds)
   const pageSetup = useAppSelector((state) => state.settings.pageSetup)
   const viewMode = useAppSelector((state) => state.settings.editorViewMode)
@@ -567,6 +571,20 @@ function EditorChrome() {
     })
   }
 
+  function handleMoveToTrash() {
+    if (!document) return
+    void trashDocumentWithUndo({
+      id: document.id,
+      documents,
+      activeId,
+      openDocumentIds,
+      secondaryDocumentId,
+      dispatch,
+      navigate,
+      t: (key, options) => t(key, options),
+    })
+  }
+
   return (
     <>
       <header
@@ -625,6 +643,8 @@ function EditorChrome() {
             onSaveAsTemplate={document ? handleSaveAsTemplate : undefined}
             onGoHome={handleGoHome}
             onCloseDocument={document ? handleCloseDocument : undefined}
+            onMoveToTrash={document ? handleMoveToTrash : undefined}
+            onOpenTrash={() => dispatch(setTrashOpen(true))}
             onExport={document ? (format) => void handleExport(format) : undefined}
             onPluginExport={document ? (id) => void handlePluginExport(id) : undefined}
             onExportSelection={document ? (format) => void handleExportSelection(format) : undefined}

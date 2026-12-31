@@ -34,7 +34,7 @@ import { prefetchDocument } from '@/lib/cache/prefetch-document'
 import { isLibraryDocumentVisible } from '@/lib/db/library-sync'
 import { expandSearchQuery } from '@/lib/ai'
 import { fuzzyFilterNative } from '@/lib/search/fuzzy'
-import { trashDocuments, removeDocumentsFromLibraryUi, restoreTrashedDocuments } from '@/lib/trash-document'
+import { removeDocumentsFromLibraryUi, trashDocumentWithUndo } from '@/lib/trash-document'
 import {
   buildDeleteFolderConfirmMessage,
   buildTrashFolderConfirmMessage,
@@ -52,6 +52,7 @@ import { describeNlpTagSuggestionFailure } from '@/lib/nlp/errors'
 import { ROUTES } from '@/lib/routes'
 import { promptAndCreateFolder, promptAndCreateVaultFolder } from '@/lib/library/create-folder'
 import { createDocumentInFolder } from '@/lib/library/create-document-in-folder'
+import { duplicateAndOpenDocument } from '@/lib/duplicate-and-open-document'
 import { promptInput } from '@/lib/input-dialog'
 import { isVaultUnlocked } from '@/lib/vault/session'
 import { toast } from '@/lib/toast'
@@ -416,39 +417,18 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
   const handleDeleteDocument = useCallback(async (id: string, event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    const deleted = documents.find((doc) => doc.id === id)
-    if (!deleted) return
+    if (!documents.some((doc) => doc.id === id)) return
 
-    try {
-      const removed = await trashDocuments({
-        ids: [id],
-        documents,
-        activeId,
-        openDocumentIds,
-        secondaryDocumentId,
-        dispatch,
-        navigate,
-      })
-      toast.success(
-        t('toasts.documentTrashed'),
-        deleted.title.trim() || t('common.untitled'),
-        {
-          action: {
-            label: t('common.undo'),
-            onClick: () => {
-              void restoreTrashedDocuments({
-                documents: removed,
-                dispatch,
-                navigate,
-                reopenId: id,
-              }).catch((error) => toast.error(t('toasts.undoTrashError'), String(error)))
-            },
-          },
-        },
-      )
-    } catch (error) {
-      toast.error(t('toasts.trashError'), String(error))
-    }
+    await trashDocumentWithUndo({
+      id,
+      documents,
+      activeId,
+      openDocumentIds,
+      secondaryDocumentId,
+      dispatch,
+      navigate,
+      t: (key, options) => t(key, options),
+    })
   }, [activeId, dispatch, documents, navigate, openDocumentIds, secondaryDocumentId, t])
 
   const openDocument = useCallback((id: string) => {
@@ -459,6 +439,26 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
     navigate(ROUTES.document(id))
     onNavigate?.()
   }, [dispatch, navigate, onNavigate])
+
+  const handleDuplicateDocument = useCallback(async (id: string) => {
+    const source = documents.find((doc) => doc.id === id)
+    if (!source) return
+    try {
+      const copy = await duplicateAndOpenDocument({
+        sourceId: id,
+        title: `${source.title} ${t('common.copySuffix')}`,
+        dispatch,
+        navigate,
+      })
+      toast.success(t('toasts.documentDuplicated'), copy.title)
+      onNavigate?.()
+    } catch (error) {
+      toast.error(
+        t('toasts.duplicateError'),
+        error instanceof Error ? error.message : undefined,
+      )
+    }
+  }, [dispatch, documents, navigate, onNavigate, t])
 
   const handleToggleFavorite = useCallback(async (id: string, event: React.MouseEvent) => {
     event.stopPropagation()
@@ -754,6 +754,7 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
               isActive={activeId === document.id}
               isSelected={selectionProps.isSelected(document.id)}
               onOpen={openDocument}
+              onDuplicate={(id) => void handleDuplicateDocument(id)}
               onDelete={(id, event) => void handleDeleteDocument(id, event)}
               onToggleFavorite={(id, event) => void handleToggleFavorite(id, event)}
               onTogglePin={(id, event) => void handleToggleDocumentPin(id, event)}
@@ -852,6 +853,7 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
                       isActive={activeId === item.document.id}
                       isSelected={selectionProps.isSelected(item.document.id)}
                       onOpen={openDocument}
+                      onDuplicate={(id) => void handleDuplicateDocument(id)}
                       onDelete={(id, event) => void handleDeleteDocument(id, event)}
                       onToggleFavorite={(id, event) => void handleToggleFavorite(id, event)}
                       onTogglePin={(id, event) => void handleToggleDocumentPin(id, event)}

@@ -7,6 +7,8 @@ import {
 } from '@/lib/db/api'
 import { documentToSummary } from '@/lib/db/library-sync'
 import { ROUTES } from '@/lib/routes'
+import { toast } from '@/lib/toast'
+import { editorRefs } from '@/store/editorRefs'
 import type { AppDispatch } from '@/store/index'
 import {
   setActiveDocument,
@@ -14,6 +16,8 @@ import {
   setSecondaryDocumentId,
   updateDocuments,
 } from '@/store/documentsSlice'
+
+type TranslateFn = (key: string, options?: Record<string, unknown>) => string
 
 type NavigateFn = (route: ReturnType<typeof ROUTES.home> | ReturnType<typeof ROUTES.document>) => void | Promise<void>
 
@@ -98,6 +102,58 @@ export async function trashDocuments(args: {
       void args.navigate(ROUTES.document(restoredActive.id))
     }
     throw error
+  }
+}
+
+/** Move one page to trash, then offer undo. Permanent delete stays in the trash dialog. */
+export async function trashDocumentWithUndo(args: {
+  id: string
+  documents: DocumentSummary[]
+  activeId: string | null
+  openDocumentIds: string[]
+  secondaryDocumentId?: string | null
+  dispatch: AppDispatch
+  navigate: NavigateFn
+  t: TranslateFn
+}): Promise<boolean> {
+  const source = args.documents.find((doc) => doc.id === args.id)
+  if (!source) return false
+
+  if (args.activeId === args.id) {
+    await editorRefs.flushAutoSave?.()
+  }
+
+  try {
+    const removed = await trashDocuments({
+      ids: [args.id],
+      documents: args.documents,
+      activeId: args.activeId,
+      openDocumentIds: args.openDocumentIds,
+      secondaryDocumentId: args.secondaryDocumentId,
+      dispatch: args.dispatch,
+      navigate: args.navigate,
+    })
+    toast.success(
+      args.t('toasts.documentTrashed'),
+      source.title.trim() || args.t('common.untitled'),
+      {
+        action: {
+          label: args.t('common.undo'),
+          onClick: () => {
+            void restoreTrashedDocuments({
+              documents: removed,
+              dispatch: args.dispatch,
+              navigate: args.navigate,
+              reopenId: args.id,
+            }).catch((error) => toast.error(args.t('toasts.undoTrashError'), String(error)))
+          },
+        },
+      },
+    )
+    return removed.length > 0
+  } catch (error) {
+    toast.error(args.t('toasts.trashError'), String(error))
+    return false
   }
 }
 

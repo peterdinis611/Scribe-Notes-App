@@ -10,7 +10,7 @@ import {
 import { useDrag, useDrop } from 'react-dnd'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, Pin, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pin, Trash2, X } from 'lucide-react'
 import { peekCachedDocument } from '@/lib/cache/document-cache'
 import {
   cancelHoverPrefetch,
@@ -24,6 +24,7 @@ import {
   closeOtherTabs,
 } from '@/lib/navigation'
 import { ROUTES } from '@/lib/routes'
+import { trashDocumentWithUndo } from '@/lib/trash-document'
 import { cn } from '@/lib/utils'
 import {
   ContextMenu,
@@ -51,6 +52,7 @@ export function DocumentTabsBar() {
   const pinnedIds = useAppSelector((state) => state.documents.pinnedDocumentIds)
   const documents = useAppSelector((state) => state.documents.documents)
   const dirtyDocumentIds = useAppSelector((state) => state.documents.dirtyDocumentIds)
+  const secondaryDocumentId = useAppSelector((state) => state.documents.secondaryDocumentId)
   const activeId = useAppSelector((state) => state.documents.activeDocumentId)
   const focusMode = useAppSelector((state) => state.documents.focusMode)
   const listRef = useRef<HTMLDivElement>(null)
@@ -228,6 +230,18 @@ export function DocumentTabsBar() {
             onClose={closeTab}
             onCloseOthers={closeOthers}
             onCloseAll={closeAll}
+            onMoveToTrash={(id) => {
+              void trashDocumentWithUndo({
+                id,
+                documents,
+                activeId,
+                openDocumentIds: openIds,
+                secondaryDocumentId,
+                dispatch,
+                navigate,
+                t: (key, options) => t(key, options),
+              })
+            }}
           />
         ))}
       </div>
@@ -271,6 +285,7 @@ function DocumentTab({
   onClose,
   onCloseOthers,
   onCloseAll,
+  onMoveToTrash,
 }: {
   tab: { id: string; title: string; pinned: boolean; dirty: boolean }
   index: number
@@ -281,6 +296,7 @@ function DocumentTab({
   onClose: (id: string) => void
   onCloseOthers: (id: string) => void
   onCloseAll: () => void
+  onMoveToTrash: (id: string) => void
 }) {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
@@ -395,6 +411,14 @@ function DocumentTab({
         <ContextMenuSeparator />
         <ContextMenuItem disabled={!canCloseAll} onSelect={onCloseAll}>
           {t('tabs.closeAll')}
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem
+          className="text-[var(--color-destructive)] data-[highlighted]:text-[var(--color-destructive)]"
+          onSelect={() => onMoveToTrash(tab.id)}
+        >
+          <Trash2 className="h-4 w-4" />
+          {t('tabs.moveToTrash')}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

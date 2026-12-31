@@ -4111,7 +4111,7 @@ pub fn nlp_render_ui_surface(
     }
     let mut params = json!({
         "surface": input.surface,
-        "version": input.version.unwrap_or_else(|| "5.5.2".into()),
+        "version": input.version.unwrap_or_else(|| "5.5.3".into()),
     });
     if let Some(strings) = input.strings {
         params["strings"] = json!(strings);

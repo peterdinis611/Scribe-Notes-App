@@ -98,13 +98,12 @@ import {
   CANVAS_STROKE_PRESETS,
   canvasObjectsToPlainText,
   createCanvasObject,
-  emptyCanvasDocument,
   parseCanvasDocument,
   serializeCanvasDocument,
   type CanvasObjectKind,
   type CanvasPoint,
 } from '@/lib/canvas/types'
-import { cacheDocument, hashContent } from '@/lib/cache/document-cache'
+import { cacheDocument, hashContent, peekCachedDocument } from '@/lib/cache/document-cache'
 import { flushPendingWrites, updateDocument } from '@/lib/db/api'
 import { nlpExtractTakeaways } from '@/lib/db/nlp-api'
 import { applyDiskPersistResult } from '@/lib/disk-sync'
@@ -238,7 +237,8 @@ function CanvasFlow() {
 
   useEffect(() => {
     if (!activeDocument) return
-    const parsed = parseCanvasDocument(activeDocument.contentJson) ?? emptyCanvasDocument()
+    const parsed = parseCanvasDocument(activeDocument.contentJson)
+    if (!parsed) return
     const nextNodes = objectsToNodes(parsed.objects)
     const nextEdges = canvasEdgesToFlow(parsed.edges)
     setNodes(nextNodes)
@@ -260,6 +260,14 @@ function CanvasFlow() {
       }
       const contentHash = hashContent(contentJson)
       if (contentHash === lastPersistedHashRef.current) return true
+      if (lastPersistedHashRef.current == null) {
+        const cached = peekCachedDocument(docId)
+        const cachedCanvas = cached ? parseCanvasDocument(cached.contentJson) : null
+        const nextCanvas = parseCanvasDocument(contentJson)
+        if (cachedCanvas && cachedCanvas.objects.length > 0 && (!nextCanvas || nextCanvas.objects.length === 0)) {
+          return true
+        }
+      }
 
       try {
         dispatch(setSaveStatus('saving'))
