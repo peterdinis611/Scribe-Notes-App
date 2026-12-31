@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,7 +17,8 @@ import { useAppSelector } from '@/store/hooks'
 
 export function CommentDialogHost() {
   const { t } = useTranslation()
-  const dialog = useAppSelector((state) => state.ui.commentDialog) ?? { open: false as const }
+  const commentDialog = useAppSelector((state) => state.ui.commentDialog)
+  const dialog = useMemo(() => commentDialog ?? { open: false as const }, [commentDialog])
   const nameRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [author, setAuthor] = useState('')

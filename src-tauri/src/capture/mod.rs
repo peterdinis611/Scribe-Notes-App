@@ -18,7 +18,7 @@ use crate::security::{
 };
 use rusqlite::OptionalExtension;
 use scribe_capture::{
-    detect_lan_ip, handle_connection, CaptureCreated, CaptureInbox, CaptureRateLimit,
+    detect_lan_ip, handle_connection, CaptureCreated, CaptureImage, CaptureInbox, CaptureRateLimit,
     CaptureStatus, CaptureTokenAuth, DEFAULT_PORT, INBOX_FOLDER_NAME,
 };
 
@@ -92,6 +92,15 @@ impl CaptureInbox for AppCaptureInbox {
     fn create_note(&self, title: &str, body: &str) -> Result<CaptureCreated, String> {
         create_inbox_note(&self.app, title, body)
     }
+
+    fn create_capture(
+        &self,
+        title: &str,
+        body: &str,
+        image: Option<&CaptureImage>,
+    ) -> Result<CaptureCreated, String> {
+        create_inbox_capture(&self.app, title, body, image)
+    }
 }
 
 /// Local newtypes — foreign trait + foreign type would violate orphan rules.
@@ -139,6 +148,138 @@ pub(crate) fn create_inbox_note(
         Some(folder_id.clone()),
         now,
     )?;
+
+    if let Err(error) = crate::commands::storage::queue_document_persist(
+        app,
+        &conn,
+        &state.persist_queue,
+        &id,
+        &title,
+        &content_json,
+        now,
+        now,
+    ) {
+        state.persist_queue.record_error(&id, error);
+    }
+
+    let created = CaptureCreated {
+        document_id: id,
+        title,
+        folder_id,
+    };
+    let _ = app.emit("mobile-capture", &created);
+    Ok(created)
+}
+
+fn capture_note_json(body: &str, image_path: Option<&str>, ocr: &str) -> String {
+    let mut content = Vec::new();
+    if let Some(path) = image_path {
+        content.push(serde_json::json!({
+            "type": "image",
+            "attrs": {
+                "src": path,
+                "alt": "Capture photo",
+                "title": "Capture photo",
+                "width": "480px",
+                "align": "center"
+            }
+        }));
+    }
+    let mut text = body.trim().to_string();
+    let ocr = ocr.trim();
+    if !ocr.is_empty() {
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(ocr);
+    }
+    if text.is_empty() && image_path.is_none() {
+        text = String::new();
+    }
+    if !text.is_empty() {
+        if let Ok(doc) = serde_json::from_str::<serde_json::Value>(
+            &scribe_core::plain_text::plain_text_to_tiptap(&text, None),
+        ) {
+            if let Some(nodes) = doc.get("content").and_then(|value| value.as_array()) {
+                content.extend(nodes.iter().cloned());
+            }
+        }
+    }
+    if content.is_empty() {
+        content.push(serde_json::json!({ "type": "paragraph" }));
+    }
+    serde_json::json!({ "type": "doc", "content": content }).to_string()
+}
+
+pub(crate) fn create_inbox_capture(
+    app: &AppHandle,
+    title: &str,
+    body: &str,
+    image: Option<&CaptureImage>,
+) -> Result<CaptureCreated, String> {
+    if image.is_none() {
+        return create_inbox_note(app, title, body);
+    }
+    let image = image.unwrap();
+    let state = app.state::<DbState>();
+    let conn = state.conn.lock().map_err(|e| e.to_string())?;
+    let folder_id = ensure_inbox_folder(&conn)?;
+    let id = Uuid::new_v4().to_string();
+    let now = now_ts();
+    let title = {
+        let trimmed = title.trim();
+        if trimmed.is_empty() {
+            let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M");
+            format!("Capture · {stamp}")
+        } else {
+            trimmed.to_string()
+        }
+    };
+
+    let bytes = image.bytes.clone();
+    let file_name = if image.mime.contains("png") {
+        "capture.png"
+    } else if image.mime.contains("heic") || image.mime.contains("heif") {
+        "capture.heic"
+    } else {
+        "capture.jpg"
+    };
+
+    let placeholder = capture_note_json(body, None, "");
+    crate::commands::documents::insert_document_record(
+        &conn,
+        &id,
+        &title,
+        &placeholder,
+        Some(folder_id.clone()),
+        now,
+    )?;
+
+    let saved = crate::commands::images::persist_document_image_bytes(
+        app, &conn, &id, file_name, bytes,
+    )?;
+    let ocr = crate::commands::ocr::recognize_image_file(std::path::Path::new(&saved));
+    if !ocr.text.trim().is_empty() {
+        let _ = conn.execute(
+            "INSERT INTO document_ocr (id, document_id, image_path, ocr_text, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            rusqlite::params![
+                Uuid::new_v4().to_string(),
+                &id,
+                &saved,
+                ocr.text.trim(),
+                now
+            ],
+        );
+    }
+    let content_json = capture_note_json(body, Some(&saved), &ocr.text);
+    conn.execute(
+        "UPDATE documents SET content_json = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![&content_json, now, &id],
+    )
+    .map_err(|e| e.to_string())?;
+    crate::db::sync_document_fts(&conn, &id, &title, &content_json)?;
+    crate::db::sync_document_links(&conn, &id, &content_json)?;
 
     if let Err(error) = crate::commands::storage::queue_document_persist(
         app,

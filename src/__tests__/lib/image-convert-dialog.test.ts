@@ -13,16 +13,25 @@ describe('image convert dialog store', () => {
     expect(getImageConvertDialogState()).toEqual({
       open: true,
       paths: ['/tmp/a.png', '/tmp/b.jpg'],
+      replaceSrc: null,
     })
     addImageConvertPaths(['/tmp/b.jpg', '/tmp/c.webp'])
     expect(getImageConvertDialogState()).toEqual({
       open: true,
       paths: ['/tmp/a.png', '/tmp/b.jpg', '/tmp/c.webp'],
+      replaceSrc: null,
     })
     setImageConvertPaths(['/tmp/c.webp'])
     expect(getImageConvertDialogState()).toEqual({
       open: true,
       paths: ['/tmp/c.webp'],
+      replaceSrc: null,
+    })
+    openImageConvertDialog(['/tmp/note.png'], { replaceSrc: '/tmp/note.png' })
+    expect(getImageConvertDialogState()).toEqual({
+      open: true,
+      paths: ['/tmp/note.png'],
+      replaceSrc: '/tmp/note.png',
     })
     closeImageConvertDialog()
     expect(getImageConvertDialogState()).toEqual({ open: false })

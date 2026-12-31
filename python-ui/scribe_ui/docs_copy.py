@@ -37,7 +37,7 @@ DOCS_TOPICS: dict[str, DocsTopicCopy] = {
             "As notes grow, link them with wiki links. Specialist agents, Local AI, Revision AI, the connection map, and MCP (Cursor / Claude) are power tools — useful when you need them, not required to start writing.",
         ],
         "points": [
-            "{{version}} highlights — specialist agents, handoffs, digests & recipes, calendar spawn, files ingest",
+            "{{version}} highlights — image conversion, file insert, phone photo capture with OCR",
             "Everything below works offline except optional embeds or MCP hosts you choose to connect",
         ],
     },
@@ -59,6 +59,7 @@ DOCS_TOPICS: dict[str, DocsTopicCopy] = {
         "points": [
             "A green Saved indicator means the in-app copy is current.",
             "Disk .scribe writes can fail without losing your work — check Settings → Storage if you see a disk warning.",
+            "Import notes from Word, Pages, PDF, Excel, CSV, HTML, EPUB, and many source files.",
         ],
     },
     "library": {
@@ -98,13 +99,15 @@ DOCS_TOPICS: dict[str, DocsTopicCopy] = {
     },
     "editor": {
         "title": "Editor",
-        "summary": "Rich text, paste cleanup, media, and focus",
+        "summary": "Rich text, files, images, and focus",
         "paragraphs": [
             "The center page is a TipTap rich-text editor with a formatting toolbar for styles, lists, tables, images, and colors.",
-            "Scribe {{version}} also cleans messy Word / Pages / web HTML on paste, and can embed local 3D models (GLB / GLTF) beside diagrams and media blocks.",
+            "Drop or insert xlsx, csv, html, and code files into the open note. Convert images — including HEIC — from the image toolbar, File menu, or Storage.",
         ],
         "points": [
             "Text vs MD — switch between rich text and Markdown",
+            "Insert files — spreadsheets, CSV, HTML, and source land as editable blocks",
+            "Convert images — PNG, JPEG, WebP, GIF, BMP, and HEIC, with quality and max size",
             "Slash /continue — Local AI continue-writing from your own library (when enabled)",
             "Smart paste — Rust normalizes dirty HTML before TipTap insert",
             "3D model — insert GLB / GLTF from the slash menu or Insert toolbar",

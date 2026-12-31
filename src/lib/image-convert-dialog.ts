@@ -1,5 +1,5 @@
 export type ImageConvertDialogState =
-  | { open: true; paths: string[] }
+  | { open: true; paths: string[]; replaceSrc: string | null }
   | { open: false }
 
 type Listener = () => void
@@ -26,9 +26,13 @@ export function isImageConvertDialogOpen() {
   return state.open
 }
 
-export function openImageConvertDialog(paths: string[] = []) {
+export function openImageConvertDialog(
+  paths: string[] = [],
+  options?: { replaceSrc?: string | null },
+) {
   const unique = [...new Set(paths.map((path) => path.trim()).filter(Boolean))]
-  state = { open: true, paths: unique }
+  const replaceSrc = options?.replaceSrc?.trim() || null
+  state = { open: true, paths: unique, replaceSrc }
   emit()
 }
 
@@ -45,14 +49,14 @@ export function addImageConvertPaths(paths: string[]) {
     seen.add(trimmed)
     next.push(trimmed)
   }
-  state = { open: true, paths: next }
+  state = { open: true, paths: next, replaceSrc: state.replaceSrc }
   emit()
 }
 
 export function setImageConvertPaths(paths: string[]) {
   if (!state.open) return
   const unique = [...new Set(paths.map((path) => path.trim()).filter(Boolean))]
-  state = { open: true, paths: unique }
+  state = { open: true, paths: unique, replaceSrc: state.replaceSrc }
   emit()
 }
 

@@ -68,6 +68,8 @@ Scribe beží lokálne na vašom Macu. Žiadne účty, žiadny cloud — dokumen
 - Rich-text editor postavený na **TipTap** / ProseMirror
 - Prepínanie medzi formátovaným textom a **Markdown** zdrojákom
 - Formátovanie: nadpisy, zoznamy, checklisty, tabuľky, obrázky (popisok, [React Image Crop](https://github.com/dominictobias/react-image-crop), full-width), odkazy, poznámky pod čiarou
+- **Konverzia obrázkov** — dávkovo PNG / JPEG / WebP / GIF / BMP / HEIC, kvalita JPEG, max. rozmer, nahradenie obrázka v otvorenej poznámke
+- **Vloženie súborov** — xlsx, csv, html a zdrojáky na stránku; Excel hárok si nechá názov a hlavičkový riadok
 - Slash príkazy (`/`), bubble menu, drag & drop blokov a obrázkov; priečinky knižnice a karty editora cez React DnD
 - Blokové **snipety** cez slash (meeting notes, decision, …)
 - Wiki odkazy (`[[dokument]]`), embedy (`![[dokument]]`), komentáre, matematika (math.js), Mermaid diagramy, D3 grafy (JSON špecifikácia: stĺpcový / čiarový / area / koláč), videá (React Player), mapy (React Leaflet / OpenStreetMap), code bloky (React Syntax Highlighter)
@@ -91,7 +93,8 @@ Scribe beží lokálne na vašom Macu. Žiadne účty, žiadny cloud — dokumen
 ### Dokumenty
 - Vlastný formát **`.scribe`** + synchronizácia na disk
 - Šablóny (report, list, životopis, faktúra, esej, …) plus **balíky šablón** (import/export `.scribe-templates.json`, SK balíky)
-- Import: `.scribe`, `.pages`, `.md`, `.txt`, `.docx`, `.rtf`, `.doc`
+- Import: `.scribe`, `.pages`, `.md`, `.txt`, `.docx`, `.rtf`, `.doc`, `.xlsx`, `.csv`, `.html`, `.pdf`, `.epub` a mnohé zdrojové súbory
+- **Capture z telefónu** — LAN stránka pošle poznámku alebo fotku do Inboxu; fotka ostane s OCR textom
 - Export: **PDF**, **DOCX**, **Markdown**, **TXT**, **Pages**; export **výberu** do MD/PDF
 - **Share balík** — lokálne PDF alebo HTML-ZIP otvorené vo Finderi (vhodné na AirDrop; bez cloud hostingu)
 - **Auto-sync** priečinka, ak dokumenty ležia v iCloud Drive / Dropboxe (tip pre viac Macov v Nastaveniach)
@@ -101,7 +104,7 @@ Scribe beží lokálne na vašom Macu. Žiadne účty, žiadny cloud — dokumen
 - Svetlá / tmavá / systémová téma + vlastné farby
 - Náhodná generácia témy
 - Konfigurovateľný priečinok dokumentov
-- **Jazyk rozhrania:** slovenčina alebo angličtina (Nastavenia → Vzhľad → Jazyk)
+- **Jazyk rozhrania:** slovenčina, angličtina, čeština, poľština alebo maďarčina (Nastavenia → Vzhľad → Jazyk)
 - Voliteľný **MCP setup** v Nastaveniach (pre pokročilých)
 
 ## Tech stack
@@ -241,12 +244,15 @@ src/i18n/
 ├── index.ts          # nastavenie i18next
 └── locales/
     ├── en.json       # angličtina
-    └── sk.json       # slovenčina (predvolená)
+    ├── sk.json       # slovenčina (predvolená)
+    ├── cs.json       # čeština
+    ├── pl.json       # poľština
+    └── hu.json       # maďarčina
 ```
 
 Ako pridať alebo zmeniť texty:
 
-1. Pridajte kľúč do `en.json` aj `sk.json`
+1. Pridajte kľúč do každého vstavaného locale súboru
 2. V React komponentoch použite `useTranslation()`: `t('settings.language.title')`
 3. Mimo React importujte `i18n` z `@/i18n` a volajte `i18n.t(...)`
 

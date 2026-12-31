@@ -1125,7 +1125,6 @@ export function AgentPanel({
       }
     },
     [
-      activeDocument,
       activeDocumentId,
       activeDocumentSummary,
       dispatch,

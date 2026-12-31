@@ -654,8 +654,8 @@
     "badge": "Co je nového v {{version}}",
     "kicker": "Poznámky k edici",
     "title": "Scribe {{version}}",
-    "subtitle": "Offline AI you can feel — search rewrite, shared prompts, and Python/Rust parity — still fully local on this Mac.",
-    "editionMark": "Local AI · Library",
+    "subtitle": "Převod fotek, vložení tabulek a kódu a účtenka z telefonu — stále lokálně na tomto Macu.",
+    "editionMark": "Média · Soubory · Capture",
     "tagsLabel": "Motivy v tomto vydání",
     "tags": {
       "agent": "Agent",
@@ -696,7 +696,7 @@
     },
     "stillLocal": {
       "title": "Stále lokální",
-      "description": "Rychlejší nativní pipeline, stejný model soukromí — poznámky, zachytávání a synchronizace zůstávají na tomto Macu."
+      "description": "Soubory, fotky i capture zůstávají na tomto Macu. Bez účtu a cloudu."
     },
     "pageWorkspace": {
       "title": "Pracovní prostor stránky",
@@ -1074,6 +1074,22 @@
     "pythonParity": {
       "title": "Python scribe_ai parity",
       "description": "Sidecar mirrors Rust prompts, intent routing, citation pack, and revision AI for local agents."
+    },
+    "imageConvert": {
+      "title": "Převod obrázků",
+      "description": "Dávkově převeďte PNG, JPEG, WebP, GIF, BMP i HEIC. Nastavte kvalitu JPEG a max. rozměr a nahraďte obrázek v otevřené poznámce."
+    },
+    "fileInsert": {
+      "title": "Vložení souborů",
+      "description": "Na stránku vložíte tabulky, CSV, HTML i zdrojáky. Excel list si nechá název a záhlaví."
+    },
+    "capturePhoto": {
+      "title": "Capture s fotkou",
+      "description": "Z capture stránky v telefonu vyfotíte účtenku nebo tabuli. Poznámka v Inboxu si nechá fotku i OCR text."
+    },
+    "imageTune": {
+      "title": "Doladění exportu",
+      "description": "Cílovou složku vyberete jednou — Scribe si ji zapamatuje — nebo převedete všechny obrázky v Úložišti bez prázdného dialogu."
     }
   },
   "wikiNav": {
@@ -2338,7 +2354,7 @@
             "Jakmile poznámky narostou, propojujte je pomocí wiki odkazů. Specialisté, lokální AI, revizní AI, mapa spojení a MCP (Cursor / Claude) jsou výkonné nástroje — užitečné, když je potřebujete, ale nejsou nutné pro zahájení psaní."
           ],
           "points": [
-            "{{version}} zvýrazňuje — specialistické agenty, předání, souhrny & recepty, vytvoření kalendáře, načítání souborů",
+            "Novinky {{version}} — převod obrázků, vkládání souborů, capture fotky s OCR",
             "Vše níže funguje offline, kromě volitelných vložení nebo MCP hostitelů, ke kterým se rozhodnete připojit"
           ]
         },
@@ -2359,7 +2375,8 @@
           ],
           "points": [
             "Zelený indikátor Uloženo znamená, že kopie v aplikaci je aktuální.",
-            "Zápisy .scribe na disk mohou selhat, aniž byste přišli o práci — zkontrolujte Nastavení → Úložiště, pokud se zobrazí varování disku."
+            "Zápisy .scribe na disk mohou selhat, aniž byste přišli o práci — zkontrolujte Nastavení → Úložiště, pokud se zobrazí varování disku.",
+            "Importujte poznámky z Wordu, Pages, PDF, Excelu, CSV, HTML, EPUB i mnoha zdrojových souborů."
           ]
         },
         "library": {
@@ -2399,17 +2416,19 @@
         },
         "editor": {
           "title": "Editor",
-          "summary": "Rich text, čištění při vložení, média a zaměření",
+          "summary": "Rich text, soubory, obrázky a zaměření",
           "paragraphs": [
-            "Střední část je editor TipTap pro rich‑text s panelovým nástrojem pro formátování stylů, seznamů, tabulek, obrázků a barev.",
-            "Scribe {{version}} také čistí nepořádek z Wordu / Pages / webového HTML při vložení a může vložit lokální 3D modely (GLB / GLTF) vedle diagramů a mediálních bloků."
+            "Střední část je editor TipTap pro rich-text s panelem formátování stylů, seznamů, tabulek, obrázků a barev.",
+            "Do otevřené poznámky vložíte xlsx, csv, html i kód. Obrázky — včetně HEIC — převedete z panelu obrázku, nabídky Soubor nebo z Úložiště."
           ],
           "points": [
             "Text vs MD — přepínání mezi formátovaným textem a Markdownem",
+            "Vložení souborů — tabulky, CSV, HTML a zdrojáky jako upravitelné bloky",
+            "Převod obrázků — PNG, JPEG, WebP, GIF, BMP i HEIC, s kvalitou a max. rozměrem",
             "Slash /continue — Lokální AI pokračuje ve psaní z vaší vlastní knihovny (je-li povoleno)",
-            "Cleveré vložení — Rust normalizuje nečisté HTML před vložením do TipTap",
+            "Chytré vložení — Rust normalizuje nečisté HTML před vložením do TipTap",
             "3D model — vložte GLB / GLTF z nabídky se znakem nebo z panelu Vložit",
-            "Režim čtení a režim soustředění skrývají rozhraní pro méně rušivých elementů",
+            "Režim čtení a režim soustředění skrývají rozhraní",
             "Rozvržení / Stránka — kontinuální vs stránkované rozvržení",
             "Mikrofon v panelu nástrojů (⌘⇧M) diktuje na pozici kurzoru pomocí rozpoznávání řeči macOS"
           ]
@@ -2761,6 +2780,42 @@
         "vies": {
           "label": "VIES",
           "hint": "EU VAT ID check on invoices"
+        },
+        "europeana": {
+          "hint": "Obrázky evropského kulturního dědictví (CC)",
+          "label": "Europeana"
+        },
+        "freesound": {
+          "hint": "CC audio klipy pro mediální poznámky",
+          "label": "Freesound"
+        },
+        "languagetool": {
+          "hint": "Kontrola gramatiky výběru a kouče",
+          "label": "LanguageTool"
+        },
+        "libretranslate": {
+          "hint": "Překlad výběru / agenta /translate",
+          "label": "LibreTranslate"
+        },
+        "opencitations": {
+          "hint": "Kdo cituje DOI v research packu",
+          "label": "OpenCitations"
+        },
+        "photon": {
+          "hint": "Záložní geokódování, když Nominatim nefunguje",
+          "label": "Photon (Komoot)"
+        },
+        "podcasts": {
+          "hint": "Hledání podcastů bez API klíčů",
+          "label": "Podcasty (iTunes)"
+        },
+        "rijksmuseum": {
+          "hint": "Otevřené obrázky Rijksmuseum (CC)",
+          "label": "Rijksmuseum"
+        },
+        "vatcomply": {
+          "hint": "Sazby DPH + záložní kontrola DIČ na fakturách",
+          "label": "VATComply"
         }
       }
     }
@@ -3988,7 +4043,8 @@
     "leftOutlineOff": "Skrýt levý přehled",
     "resize": "Změnit velikost panelu",
     "resizeHint": "Táhněte pro změnu velikosti. Dvojklik rozšíří na dostupnou šířku; druhý dvojklik obnoví výchozí.",
-    "autoExpand": "Rozbalit automaticky"
+    "autoExpand": "Rozbalit automaticky",
+    "importBatch": "Importováno ({{count}})"
   },
   "panels": {
     "comments": {
@@ -4306,6 +4362,22 @@
       "applyBulletInsert": "Vložit",
       "applyBulletInserted": "Položka vložena do poznámky",
       "applyBulletInsertError": "Nepodařilo se vložit do editoru"
+    },
+    "importBatch": {
+      "ariaLabel": "Importované dokumenty",
+      "clear": "Vyčistit seznam dávky",
+      "count_one": "{{count}} soubor v této dávce",
+      "count_other": "{{count}} souborů v této dávce",
+      "empty": "Zatím nic importováno",
+      "emptyHint": "Importujte soubory nebo složku — objeví se tady, abyste mezi nimi mohli přepínat.",
+      "emptySubtitle": "V této dávce nejsou soubory",
+      "hide": "Skrýt panel importu",
+      "hint": "Kliknutím soubor otevřete, nebo použijte předchozí / další.",
+      "next": "Další",
+      "openNow": "Otevřít teď",
+      "prev": "Předchozí",
+      "title": "Importováno",
+      "untitled": "Bez názvu"
     }
   },
   "focusMode": {
@@ -4504,7 +4576,8 @@
       "expiresAt": "Vyprší {{time}}",
       "copyError": "Nelze zkopírovat",
       "openError": "Nelze otevřít URL"
-    }
+    },
+    "convertAllImages": "Převést všechny obrázky"
   },
   "diagnostics": {
     "loadError": "Načtení diagnostiky selhalo",
@@ -4884,7 +4957,9 @@
     "resolvedToast": "Propojeno [[{{label}}]] → {{title}}",
     "resolveError": "Nelze rozpoznat wiki odkaz",
     "createdToast": "Vytvořeno „{{title}}“ a propojeno",
-    "createError": "Nelze vytvořit poznámku"
+    "createError": "Nelze vytvořit poznámku",
+    "wikipedia": "Wikipedie: ",
+    "wikipediaOpen": "Otevřít článek"
   },
   "templates": {
     "title": "Nový dokument",
@@ -5145,7 +5220,8 @@
     "loadingPages": "Otevírání PDF…",
     "pageAria": "{{title}} — stránka {{page}} z {{total}}",
     "errorFallback": "Nelze vytvořit náhled PDF.",
-    "errorHint": "Zkuste to znovu nebo exportujte přímo do souboru přes nabídku Soubor."
+    "errorHint": "Zkuste to znovu nebo exportujte přímo do souboru přes nabídku Soubor.",
+    "refresh": "Obnovit"
   },
   "toolbar": {
     "groups": {
@@ -5550,7 +5626,13 @@
       "fri": "Pá",
       "sat": "So",
       "sun": "Ne"
-    }
+    },
+    "dailyBriefingHolidaysTitle": "Svátky",
+    "dailyBriefingQuoteTitle": "Citát",
+    "dailyBriefingSunrise": "Východ slunce",
+    "dailyBriefingSunset": "Západ slunce",
+    "dailyBriefingWeatherHint": "Předpověď Open-Meteo + východ/západ slunce (výchozí: Bratislava). Síť jen po zapnutí ve Scribe APIs.",
+    "dailyBriefingWeatherTitle": "Počasí"
   },
   "wikiEmbed": {
     "open": "Otevřít dokument",
@@ -5633,7 +5715,7 @@
   "imageConvert": {
     "kicker": "Formát",
     "title": "Převést obrázky",
-    "body": "Vyberte jeden nebo více obrázků, cílový typ a složku. Originály zůstanou beze změny.",
+    "body": "Vyberte jeden nebo více obrázků — i HEIC z telefonu — cílový typ, kvalitu a rozměr. Originály zůstanou beze změny.",
     "addImages": "Přidat obrázky",
     "selected_one": "{{count}} soubor",
     "selected_few": "{{count}} soubory",
@@ -5651,7 +5733,13 @@
     "done": "Převedeno {{count}} → {{format}}",
     "partial": "{{count}} soubor(ů) se nepodařilo převést",
     "error": "Převod obrázků selhal",
-    "localOnly": "Převést lze jen místní soubor obrázku"
+    "localOnly": "Převést lze jen místní soubor obrázku",
+    "quality": "Kvalita JPEG",
+    "maxEdge": "Max. rozměr",
+    "maxEdgeOriginal": "Původní",
+    "folderDefault": "Dokumenty/Scribe/converted",
+    "replaceInNote": "Nahradit tento obrázek v otevřené poznámce",
+    "replaceMissed": "Převedeno, ale otevřená poznámka už ten obrázek nemá"
   },
   "map": {
     "provider": "OpenStreetMap",
@@ -5670,7 +5758,24 @@
     "clickToAdd": "Klikněte na mapu pro umístění značky",
     "markers": "Značky",
     "addMarker": "Přidat značku",
-    "markerLabel": "Popisek"
+    "markerLabel": "Popisek",
+    "etaError": "Směrování OSRM selhalo",
+    "etaNeedMarkers": "Pro ETA přidejte alespoň dvě značky",
+    "etaResult": "{{km}} km · ~{{mins}} min ({{profile}})",
+    "etaRunning": "OSRM…",
+    "etaSearch": "ETA autem",
+    "geocodeApplied": "Místo bylo vloženo do mapy",
+    "geocodeEmpty": "Žádná místa nenalezena",
+    "geocodeError": "Geokódování selhalo — zkontrolujte síť (Nominatim)",
+    "geocodeLabel": "Hledat místo",
+    "geocodePlaceholder": "Bratislava, Vídeň…",
+    "geocodeRunning": "Hledám…",
+    "geocodeSearch": "Geokódovat",
+    "poiApplied": "Přidáno {{count}} okolních míst",
+    "poiEmpty": "V okolí nejsou kavárny / knihovny",
+    "poiError": "Hledání POI přes Overpass selhalo",
+    "poiRunning": "Overpass…",
+    "poiSearch": "Okolní POI"
   },
   "video": {
     "replace": "Nahradit URL",
@@ -5718,7 +5823,7 @@
   },
   "capture": {
     "title": "Mobilní zachycení",
-    "description": "Dokud je Scribe otevřený, spusťte lokální stránku pro zachycení. Výchozí je pouze localhost; povolte LAN pro přístup z telefonu přes Wi‑Fi. Token zůstává mimo řetězec dotazu.",
+    "description": "Dokud je Scribe otevřený, spusťte místní capture stránku. Z telefonu pošlete poznámku nebo fotku. Výchozí je jen localhost; LAN zapněte pro Wi-Fi. OCR doplní poznámku v Inboxu.",
     "lanTitle": "Zachytávací server",
     "lanDescription": "Ve výchozím nastavení se váže na 127.0.0.1. Přepněte na LAN (0.0.0.0), aby telefon ve stejné Wi‑Fi mohl otevřít stránku. POST požadavky vyžadují Authorization: Bearer.",
     "allowLan": "Povolit LAN (Wi‑Fi)",
@@ -5733,7 +5838,7 @@
     "urlCopied": "URL zkopírováno",
     "urlCopyError": "Nelze zkopírovat URL",
     "qrAlt": "QR kód pro mobilní zachycení",
-    "scanHint": "Naskenujte telefonem, poté napište a odešlete.",
+    "scanHint": "Naskenujte telefonem, napište poznámku nebo přidejte fotku.",
     "localhostWarning": "Pouze localhost — telefony na Wi‑Fi nedosáhnou 127.0.0.1. Povolit „Allow LAN“ a restartovat zachycení.",
     "inboxTitle": "Složka Doručená pošta",
     "inboxDescription": "Zachycení vytvářejí poznámky v kořenové složce Doručená pošta (nebo Schránka, pokud již existuje). Později je roztřiďte jako jakoukoli jinou poznámku.",
@@ -5828,7 +5933,22 @@
     "subtotal": "Mezisoučet",
     "tax": "Daň",
     "total": "Celkem",
-    "export": "Exportovat PDF"
+    "export": "Exportovat PDF",
+    "fxApplied": "Převedeno {{from}} → {{to}} kurzem {{rate}}",
+    "fxConvert": "Převést ceny položek",
+    "fxError": "Převod měny selhal — zkontrolujte síť a ISO kódy (EUR, USD…)",
+    "fxFrom": "Z měny",
+    "fxHint": "Používá dnešní kurzy ECB přes Frankfurter. Násobí každou jednotkovou cenu.",
+    "fxRunning": "Převádím…",
+    "fxTitle": "Převést jednotkové ceny (Frankfurter / ECB)",
+    "fxTo": "Na měnu",
+    "vatCheck": "Ověřit DIČ",
+    "vatError": "Ověření DIČ selhalo — služba může být nedostupná",
+    "vatInvalid": "DIČ není platné",
+    "vatPlaceholder": "DIČ (např. SK2020264768)",
+    "vatRate": "{{country}} základní DPH {{rate}} %",
+    "vatRunning": "Ověřuji…",
+    "vatValid": "Platné {{vat}} — {{name}}"
   },
   "vault": {
     "createTitle": "Šifrovaný trezor?",
@@ -5942,7 +6062,9 @@
     "insertBelow": "Vložit níže",
     "replace": "Nahradit",
     "working": "Pracuji…",
-    "error": "Nelze přepsat výběr"
+    "error": "Nelze přepsat výběr",
+    "dictionary": "Slovník",
+    "dictionaryError": "Vyhledání ve slovníku selhalo"
   },
   "wikiGhost": {
     "hint": "Odkaz [[{{title}}]]"

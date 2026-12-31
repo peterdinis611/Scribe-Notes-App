@@ -21387,6 +21387,32 @@ html.theme-transition .editor-status-bar {
   font-size: 13px;
 }
 
+.image-convert-slider {
+  display: grid;
+  gap: 6px;
+}
+
+.image-convert-slider span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--color-muted-foreground);
+}
+
+.image-convert-slider em {
+  font-family: var(--font-mono);
+  font-style: normal;
+}
+
+.image-convert-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.image-convert-slider input[type='range']:disabled {
+  opacity: 0.45;
+}
+
 .dark .image-convert-dialog {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 82%, #1d261c) 0%, var(--color-background) 46%);

@@ -13,4 +13,4 @@ pub use html::capture_page;
 pub use lan::{detect_lan_ip, DEFAULT_PORT, INBOX_FOLDER_NAME};
 pub use server::{handle_connection, presented_capture_token};
 pub use traits::{client_key, CaptureInbox, CaptureRateLimit, CaptureTokenAuth};
-pub use types::{CaptureCreated, CaptureStatus};
+pub use types::{CaptureCreated, CaptureImage, CaptureStatus};

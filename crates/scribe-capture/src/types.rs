@@ -21,6 +21,13 @@ pub struct CaptureCreated {
     pub folder_id: String,
 }
 
+/// Optional photo posted with a capture (phone camera / gallery).
+#[derive(Debug, Clone)]
+pub struct CaptureImage {
+    pub bytes: Vec<u8>,
+    pub mime: String,
+}
+
 impl CaptureStatus {
     pub fn idle(lan_ip: Option<String>) -> Self {
         Self {

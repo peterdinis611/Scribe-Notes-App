@@ -247,6 +247,28 @@ export function StorageModeView() {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {assets.some((asset) => asset.kind === 'image') ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={busy}
+              onClick={() => {
+                const imagePaths = assets
+                  .filter((asset) => asset.kind === 'image')
+                  .map((asset) => asset.path)
+                if (imagePaths.length === 0) {
+                  toast.error(t('storageMode.convertNone'))
+                  return
+                }
+                openImageConvertDialog(imagePaths)
+              }}
+            >
+              <FileOutput className="h-3.5 w-3.5" />
+              {t('storageMode.convertAllImages')}
+            </Button>
+          ) : null}
           {selected.size > 0 ? (
             <>
               <Button

@@ -8,6 +8,7 @@ authors = ["Peter Dinis"]
 description = "Local LAN capture HTTP protocol — mobile clip inbox for Scribe"
 
 [dependencies]
+base64 = "0.22"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 uuid = { version = "1", features = ["v4"] }

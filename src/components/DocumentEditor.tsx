@@ -184,18 +184,16 @@ export function DocumentEditor() {
   insertImagesRef.current = handleInsertImages
 
   // Bump when extension set / plugins change so TipTap recreates with new nodes.
-  const EDITOR_EXTENSIONS_REV = 8
   const [pluginExtRev, setPluginExtRev] = useState(() => getPluginsGeneration())
   useEffect(() => subscribePlugins(() => setPluginExtRev(getPluginsGeneration())), [])
-  const extensions = useMemo(
-    () =>
-      getEditorExtensions({
-        onInsertImages: (files, pos) => {
-          void insertImagesRef.current(files, pos)
-        },
-      }),
-    [EDITOR_EXTENSIONS_REV, pluginExtRev],
-  )
+  const extensions = useMemo(() => {
+    void pluginExtRev
+    return getEditorExtensions({
+      onInsertImages: (files, pos) => {
+        void insertImagesRef.current(files, pos)
+      },
+    })
+  }, [pluginExtRev])
 
   const pageSetup = useAppSelector((state) => state.settings.pageSetup)
   const spellCheckEnabled = useAppSelector((state) => state.settings.spellCheckEnabled)
@@ -419,9 +417,10 @@ export function DocumentEditor() {
   }, [])
 
   useEffect(() => {
-    if (!activeDocument) return
+    const doc = activeDocumentRef.current
+    if (!doc) return
 
-    const contentJson = activeDocument.contentJson
+    const contentJson = doc.contentJson
     const pageFont = pageSetup.typography.fontFamily
     let cancelled = false
     let idleId = 0
@@ -489,14 +488,15 @@ export function DocumentEditor() {
     }
   }, [editor])
 
+  const openDocumentTitle = activeDocument?.title
   useEffect(() => {
-    if (!activeId || !activeDocument) return
+    if (!activeId || openDocumentTitle == null) return
     emitPluginLifecycle({
       type: 'documentOpen',
       documentId: activeId,
-      title: activeDocument.title,
+      title: openDocumentTitle,
     })
-  }, [activeId, activeDocument?.id, activeDocument?.title])
+  }, [activeId, openDocumentTitle])
 
   useEffect(() => {
     if (!editor) return
@@ -732,7 +732,7 @@ export function DocumentEditor() {
   )
 
   useEffect(() => {
-    if (viewMode !== 'markdown' || !editor || !editorReady || !activeDocument) return
+    if (viewMode !== 'markdown' || !editor || !editorReady || !activeDocument?.id) return
 
     const syncMarkdownFromEditor = () => {
       const markdown = getEditorMarkdown(editor)

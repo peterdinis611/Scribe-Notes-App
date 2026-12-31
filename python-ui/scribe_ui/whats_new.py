@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 WHATS_NEW_50_HIGHLIGHTS: tuple[str, ...] = (
-    "nativeCore",
-    "wikiNative",
-    "taskAgenda",
-    "sourceExport",
+    "imageConvert",
+    "fileInsert",
+    "capturePhoto",
+    "imageTune",
     "stillLocal",
 )
 
-WHATS_NEW_50_TAG_KEYS: tuple[str, ...] = ("native", "library", "editor")
+WHATS_NEW_50_TAG_KEYS: tuple[str, ...] = ("media", "library", "capture")
 
 # Deprecated aliases — prefer WHATS_NEW_50_*.
 WHATS_NEW_40_HIGHLIGHTS = WHATS_NEW_50_HIGHLIGHTS

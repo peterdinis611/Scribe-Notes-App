@@ -31,14 +31,13 @@ type LocaleSelectProps = {
 
 export function useLocaleOptions(refreshToken = 0): LocaleOption[] {
   const { t } = useTranslation()
-  return useMemo(
-    () =>
-      buildLocaleOptions({
-        labelFor: (key) => t(key),
-        customLocales: readCustomLocales(),
-      }),
-    [refreshToken, t],
-  )
+  return useMemo(() => {
+    void refreshToken
+    return buildLocaleOptions({
+      labelFor: (key) => t(key),
+      customLocales: readCustomLocales(),
+    })
+  }, [refreshToken, t])
 }
 
 /** Force LocaleSelect to re-read custom locale packs after import/remove. */

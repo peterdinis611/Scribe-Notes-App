@@ -50,13 +50,11 @@ function walk(dir: string, depth = 0): void {
     if (name === '.bin' || name === '.cache' || name === '.vite') continue
     const full = join(dir, name)
 
-    let isDir = false
     try {
-      isDir = statSync(full).isDirectory()
+      if (!statSync(full).isDirectory()) continue
     } catch {
       continue
     }
-    if (!isDir) continue
 
     if (PACKAGE_NAMES.has(name) && dir !== root) {
       nested.push(full)

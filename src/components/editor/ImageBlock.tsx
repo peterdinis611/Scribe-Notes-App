@@ -443,7 +443,7 @@ export function ImageBlock({
                     toast.error(t('imageConvert.localOnly'))
                     return
                   }
-                  openImageConvertDialog([rawSrc])
+                  openImageConvertDialog([rawSrc], { replaceSrc: rawSrc })
                 }}
                 title={t('image.convert')}
                 disabled={busy}

@@ -413,11 +413,14 @@ export const convertImageFiles = (
   paths: string[],
   targetFormat: string,
   outputDir: string,
+  options?: { jpegQuality?: number; maxEdge?: number },
 ) =>
   invoke<ConvertImagesResult>('convert_image_files', {
     paths,
     targetFormat,
     outputDir,
+    jpegQuality: options?.jpegQuality ?? null,
+    maxEdge: options?.maxEdge ?? null,
   })
 
 /** Edge flood-fill background removal → new PNG path under the document assets. */
