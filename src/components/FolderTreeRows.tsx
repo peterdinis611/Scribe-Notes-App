@@ -320,6 +320,7 @@ type FolderTreeDocumentRowProps = {
   isSelected?: boolean
   onOpen: (id: string) => void
   onDuplicate: (id: string) => void
+  onClone: (id: string) => void
   onDelete: (id: string, event: React.MouseEvent) => void
   onToggleFavorite: (id: string, event: React.MouseEvent) => void
   onTogglePin: (id: string, event: React.MouseEvent) => void
@@ -334,6 +335,7 @@ export const FolderTreeDocumentRow = memo(function FolderTreeDocumentRow({
   isSelected = false,
   onOpen,
   onDuplicate,
+  onClone,
   onDelete,
   onToggleFavorite,
   onTogglePin,
@@ -468,6 +470,10 @@ export const FolderTreeDocumentRow = memo(function FolderTreeDocumentRow({
         <ContextMenuItem onSelect={() => onDuplicate(document.id)}>
           <Copy className="h-4 w-4" />
           {t('library.duplicate')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onClone(document.id)}>
+          <Copy className="h-4 w-4" />
+          {t('library.clonePage')}
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => onTogglePin(document.id, noopEvent)}>
           <Pin className={cn('h-4 w-4', document.isPinned && 'fill-current text-[var(--color-accent)]')} />

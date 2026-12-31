@@ -1,5 +1,12 @@
 import { flushSync } from 'react-dom'
-import { duplicateDocument, type Document } from '@/lib/db/api'
+import { cacheDocument, isEmptyDocumentContent, peekCachedDocument } from '@/lib/cache/document-cache'
+import {
+  duplicateDocument,
+  fetchDocumentFresh,
+  getDocument,
+  updateDocument,
+  type Document,
+} from '@/lib/db/api'
 import { prependDocumentSummary } from '@/lib/db/library-sync'
 import { ROUTES } from '@/lib/routes'
 import { editorRefs } from '@/store/editorRefs'
@@ -13,6 +20,14 @@ import {
 
 type NavigateFn = (route: ReturnType<typeof ROUTES.document>) => void | Promise<void>
 
+async function loadCloneSource(sourceId: string): Promise<Document | null> {
+  try {
+    return await fetchDocumentFresh(sourceId)
+  } catch {
+    return peekCachedDocument(sourceId) ?? (await getDocument(sourceId).catch(() => null))
+  }
+}
+
 /** Persist the open editor, copy the page, then open the clone with its body. */
 export async function duplicateAndOpenDocument(args: {
   sourceId: string
@@ -25,7 +40,24 @@ export async function duplicateAndOpenDocument(args: {
     await editorRefs.flushAutoSave?.()
   }
 
-  const copy = await duplicateDocument(args.sourceId, args.title)
+  const source = await loadCloneSource(args.sourceId)
+  let copy = await duplicateDocument(args.sourceId, args.title)
+
+  // If the clone landed empty while the source still has a body, write the source
+  // content onto the copy so opening it does not show a blank page.
+  if (
+    source &&
+    !isEmptyDocumentContent(source.contentJson) &&
+    isEmptyDocumentContent(copy.contentJson)
+  ) {
+    copy = await updateDocument({
+      id: copy.id,
+      title: copy.title,
+      contentJson: source.contentJson,
+    })
+  }
+
+  copy = cacheDocument(copy)
 
   flushSync(() => {
     args.dispatch(updateDocuments((prev) => prependDocumentSummary(prev, copy)))

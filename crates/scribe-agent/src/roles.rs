@@ -10,6 +10,7 @@ pub const AGENT_ROLE_IDS: &[&str] = &[
     "study",
     "organizer",
     "developer",
+    "researcher",
 ];
 
 /// Normalize a role / persona string into a known `agent_id`.
@@ -25,6 +26,7 @@ pub fn normalize_agent_id(raw: Option<&str>) -> String {
         "study" | "learning" | "flashcards" => "study".into(),
         "organizer" | "organise" | "organize" | "tasks" => "organizer".into(),
         "developer" | "dev" | "coder" | "engineer" | "rust" | "python" => "developer".into(),
+        "researcher" | "research" | "vyskum" | "papers" => "researcher".into(),
         _ => DEFAULT_AGENT_ID.into(),
     }
 }
@@ -47,6 +49,8 @@ mod tests {
         assert_eq!(normalize_agent_id(Some("Librarian")), "librarian");
         assert_eq!(normalize_agent_id(Some("rust")), "developer");
         assert_eq!(normalize_agent_id(Some("python")), "developer");
+        assert_eq!(normalize_agent_id(Some("researcher")), "researcher");
+        assert_eq!(normalize_agent_id(Some("vyskum")), "researcher");
         assert_eq!(normalize_agent_id(None), "general");
     }
 }

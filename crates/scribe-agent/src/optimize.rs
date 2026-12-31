@@ -16,6 +16,8 @@ pub const HEAVY_TOOLS: &[&str] = &[
     "compare_notes",
     "files_answer",
     "glossary",
+    "research_pack",
+    "timeline",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -969,6 +969,31 @@ export function CommandPalette() {
             },
             {
               type: 'action' as const,
+              id: 'clone-page',
+              label: t('commandPalette.clonePage'),
+              hint: activeDocument.title,
+              icon: <Copy className="h-4 w-4" />,
+              run: () => {
+                void (async () => {
+                  try {
+                    const copy = await duplicateAndOpenDocument({
+                      sourceId: activeDocument.id,
+                      title: `${activeDocument.title} ${t('common.cloneSuffix')}`,
+                      dispatch,
+                      navigate,
+                    })
+                    toast.success(t('toasts.documentCloned'), copy.title)
+                  } catch (error) {
+                    toast.error(
+                      t('toasts.cloneError'),
+                      error instanceof Error ? error.message : undefined,
+                    )
+                  }
+                })()
+              },
+            },
+            {
+              type: 'action' as const,
               id: 'move-folder',
               label: t('commandPalette.moveToFolder'),
               hint: activeDocument.title,

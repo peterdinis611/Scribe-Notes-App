@@ -48,6 +48,7 @@ import {
 import { printDocumentFromContent } from '@/lib/export/print-document'
 import { ROUTES, useSettingsSections } from '@/lib/routes'
 import { closeActiveDocumentAndMaybeHome, goToHome } from '@/lib/navigation'
+import { duplicateAndOpenDocument } from '@/lib/duplicate-and-open-document'
 import { trashDocumentWithUndo } from '@/lib/trash-document'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -571,6 +572,29 @@ function EditorChrome() {
     })
   }
 
+  function copyOpenDocument(kind: 'clone' | 'duplicate') {
+    if (!document) return
+    void (async () => {
+      try {
+        const copy = await duplicateAndOpenDocument({
+          sourceId: document.id,
+          title: `${document.title} ${t(kind === 'clone' ? 'common.cloneSuffix' : 'common.copySuffix')}`,
+          dispatch,
+          navigate,
+        })
+        toast.success(
+          t(kind === 'clone' ? 'toasts.documentCloned' : 'toasts.documentDuplicated'),
+          copy.title,
+        )
+      } catch (error) {
+        toast.error(
+          t(kind === 'clone' ? 'toasts.cloneError' : 'toasts.duplicateError'),
+          error instanceof Error ? error.message : undefined,
+        )
+      }
+    })()
+  }
+
   function handleMoveToTrash() {
     if (!document) return
     void trashDocumentWithUndo({
@@ -643,6 +667,8 @@ function EditorChrome() {
             onSaveAsTemplate={document ? handleSaveAsTemplate : undefined}
             onGoHome={handleGoHome}
             onCloseDocument={document ? handleCloseDocument : undefined}
+            onClonePage={document ? () => copyOpenDocument('clone') : undefined}
+            onDuplicate={document ? () => copyOpenDocument('duplicate') : undefined}
             onMoveToTrash={document ? handleMoveToTrash : undefined}
             onOpenTrash={() => dispatch(setTrashOpen(true))}
             onExport={document ? (format) => void handleExport(format) : undefined}

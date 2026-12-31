@@ -460,6 +460,26 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
     }
   }, [dispatch, documents, navigate, onNavigate, t])
 
+  const handleCloneDocument = useCallback(async (id: string) => {
+    const source = documents.find((doc) => doc.id === id)
+    if (!source) return
+    try {
+      const copy = await duplicateAndOpenDocument({
+        sourceId: id,
+        title: `${source.title} ${t('common.cloneSuffix')}`,
+        dispatch,
+        navigate,
+      })
+      toast.success(t('toasts.documentCloned'), copy.title)
+      onNavigate?.()
+    } catch (error) {
+      toast.error(
+        t('toasts.cloneError'),
+        error instanceof Error ? error.message : undefined,
+      )
+    }
+  }, [dispatch, documents, navigate, onNavigate, t])
+
   const handleToggleFavorite = useCallback(async (id: string, event: React.MouseEvent) => {
     event.stopPropagation()
     const current = documents.find((doc) => doc.id === id)
@@ -755,6 +775,7 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
               isSelected={selectionProps.isSelected(document.id)}
               onOpen={openDocument}
               onDuplicate={(id) => void handleDuplicateDocument(id)}
+              onClone={(id) => void handleCloneDocument(id)}
               onDelete={(id, event) => void handleDeleteDocument(id, event)}
               onToggleFavorite={(id, event) => void handleToggleFavorite(id, event)}
               onTogglePin={(id, event) => void handleToggleDocumentPin(id, event)}
@@ -854,6 +875,7 @@ export function FolderTree({ query, scrollRef, onNavigate }: FolderTreeProps) {
                       isSelected={selectionProps.isSelected(item.document.id)}
                       onOpen={openDocument}
                       onDuplicate={(id) => void handleDuplicateDocument(id)}
+                      onClone={(id) => void handleCloneDocument(id)}
                       onDelete={(id, event) => void handleDeleteDocument(id, event)}
                       onToggleFavorite={(id, event) => void handleToggleFavorite(id, event)}
                       onTogglePin={(id, event) => void handleToggleDocumentPin(id, event)}

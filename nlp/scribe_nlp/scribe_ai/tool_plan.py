@@ -28,19 +28,23 @@ def _tools_for_intent(intent: str) -> tuple[str, ...]:
     return {
         "summarize": ("summarize", "section_summaries", "document_answer"),
         "summary": ("summarize", "section_summaries", "document_answer"),
-        "tasks": ("tasks", "task_rank", "open_loops"),
-        "todo": ("tasks", "task_rank", "open_loops"),
-        "search": ("library_search", "document_answer", "citation_pack"),
-        "find": ("library_search", "document_answer", "citation_pack"),
+        "tasks": ("tasks", "rank_tasks", "open_loops"),
+        "todo": ("tasks", "rank_tasks", "open_loops"),
+        "search": ("library_answer", "document_answer", "citations"),
+        "find": ("library_answer", "document_answer", "citations"),
         "timeline": ("timeline", "dates", "forward_plan", "roadmap"),
         "dates": ("timeline", "dates", "forward_plan", "roadmap"),
         "roadmap": ("roadmap", "forward_plan", "outline"),
         "milestones": ("roadmap", "forward_plan", "outline"),
         "rewrite": ("rewrite", "tone"),
         "polish": ("rewrite", "tone"),
-        "research": ("research_pack", "library_search", "citation_pack"),
-        "meeting": ("meeting_notes", "commitments", "tasks"),
-    }.get(intent, ("library_search", "document_answer"))
+        "research": ("research_pack", "library_answer", "citations"),
+        "research_pack": ("research_pack", "library_answer", "citations"),
+        "translate": ("translate", "document_answer"),
+        "export_snippet": ("export_snippet", "summarize"),
+        "contradictions": ("contradictions", "compare_notes"),
+        "meeting": ("meeting", "commitments", "tasks"),
+    }.get(intent, ("library_answer", "document_answer"))
 
 
 def plan_tools_from_question(
@@ -58,7 +62,7 @@ def plan_tools_from_question(
             if len(out) >= cap:
                 return out
     if not out:
-        for tool in ("library_search", "document_answer", "timeline", "tasks"):
+        for tool in ("library_answer", "document_answer", "timeline", "tasks"):
             if tool in allowed:
                 out.append(tool)
             if len(out) >= cap:

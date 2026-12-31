@@ -659,15 +659,29 @@ export function DocumentEditor() {
     (currentEditor) => {
       if (!activeDocument || activeDocument.id !== activeId) return
 
-      const incomingHash = getCachedContentHash(activeDocument)
+      const cachedBody = peekCachedDocument(activeId)
+      const documentBody =
+        cachedBody &&
+        cachedBody.id === activeId &&
+        isEmptyDocumentContent(activeDocument.contentJson) &&
+        !isEmptyDocumentContent(cachedBody.contentJson)
+          ? cachedBody
+          : activeDocument
+
+      const incomingHash = getCachedContentHash(documentBody)
       if (incomingHash === editorContentHashRef.current) {
-        if (!(currentEditor.isEmpty && !isEmptyDocumentContent(activeDocument.contentJson))) {
+        if (!(currentEditor.isEmpty && !isEmptyDocumentContent(documentBody.contentJson))) {
           return
         }
       }
 
+      const editorMissingBody =
+        currentEditor.isEmpty && !isEmptyDocumentContent(documentBody.contentJson)
+
       // Never replace live document content while the user is typing in it.
-      if (currentEditor.isFocused) return
+      // An empty focused editor is not live content — cloned pages mount blank
+      // and then auto-focus, which used to skip setContent and leave Čistá stránka.
+      if (currentEditor.isFocused && !editorMissingBody) return
 
       // Local edits already tracked for this session — don't clobber them.
       if (
@@ -678,7 +692,7 @@ export function DocumentEditor() {
       }
 
       if (
-        !setEditorContent(currentEditor, getCachedParsedContent(activeDocument), {
+        !setEditorContent(currentEditor, getCachedParsedContent(documentBody), {
           emitUpdate: false,
         })
       ) {
@@ -752,13 +766,21 @@ export function DocumentEditor() {
   useEffect(() => {
     if (!editor || !editorReady || readingMode || viewMode !== 'rich') return
     if (!editor.isEmpty) return
+    const doc =
+      activeDocumentRef.current?.id === activeId
+        ? activeDocumentRef.current
+        : activeId
+          ? peekCachedDocument(activeId)
+          : null
+    // Keep the blank print hero from stealing focus before the cloned body lands.
+    if (doc && !isEmptyDocumentContent(doc.contentJson)) return
     const frame = requestAnimationFrame(() => {
       if (!editor.isDestroyed && !editor.isFocused) {
         editor.commands.focus('start')
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [editor, editorReady, readingMode, viewMode])
+  }, [activeId, editor, editorReady, readingMode, viewMode])
 
   useEffect(() => {
     if (isMarkdown || focusMode || readingMode) {

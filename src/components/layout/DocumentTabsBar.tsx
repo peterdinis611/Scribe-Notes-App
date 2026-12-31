@@ -10,7 +10,7 @@ import {
 import { useDrag, useDrop } from 'react-dnd'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, Pin, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Pin, Trash2, X } from 'lucide-react'
 import { peekCachedDocument } from '@/lib/cache/document-cache'
 import {
   cancelHoverPrefetch,
@@ -24,7 +24,9 @@ import {
   closeOtherTabs,
 } from '@/lib/navigation'
 import { ROUTES } from '@/lib/routes'
+import { duplicateAndOpenDocument } from '@/lib/duplicate-and-open-document'
 import { trashDocumentWithUndo } from '@/lib/trash-document'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import {
   ContextMenu,
@@ -230,6 +232,46 @@ export function DocumentTabsBar() {
             onClose={closeTab}
             onCloseOthers={closeOthers}
             onCloseAll={closeAll}
+            onClonePage={(id) => {
+              const source = documents.find((doc) => doc.id === id)
+              if (!source) return
+              void (async () => {
+                try {
+                  const copy = await duplicateAndOpenDocument({
+                    sourceId: id,
+                    title: `${source.title} ${t('common.cloneSuffix')}`,
+                    dispatch,
+                    navigate,
+                  })
+                  toast.success(t('toasts.documentCloned'), copy.title)
+                } catch (error) {
+                  toast.error(
+                    t('toasts.cloneError'),
+                    error instanceof Error ? error.message : undefined,
+                  )
+                }
+              })()
+            }}
+            onDuplicate={(id) => {
+              const source = documents.find((doc) => doc.id === id)
+              if (!source) return
+              void (async () => {
+                try {
+                  const copy = await duplicateAndOpenDocument({
+                    sourceId: id,
+                    title: `${source.title} ${t('common.copySuffix')}`,
+                    dispatch,
+                    navigate,
+                  })
+                  toast.success(t('toasts.documentDuplicated'), copy.title)
+                } catch (error) {
+                  toast.error(
+                    t('toasts.duplicateError'),
+                    error instanceof Error ? error.message : undefined,
+                  )
+                }
+              })()
+            }}
             onMoveToTrash={(id) => {
               void trashDocumentWithUndo({
                 id,
@@ -285,6 +327,8 @@ function DocumentTab({
   onClose,
   onCloseOthers,
   onCloseAll,
+  onClonePage,
+  onDuplicate,
   onMoveToTrash,
 }: {
   tab: { id: string; title: string; pinned: boolean; dirty: boolean }
@@ -296,6 +340,8 @@ function DocumentTab({
   onClose: (id: string) => void
   onCloseOthers: (id: string) => void
   onCloseAll: () => void
+  onClonePage: (id: string) => void
+  onDuplicate: (id: string) => void
   onMoveToTrash: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -413,6 +459,14 @@ function DocumentTab({
           {t('tabs.closeAll')}
         </ContextMenuItem>
         <ContextMenuSeparator />
+        <ContextMenuItem onSelect={() => onClonePage(tab.id)}>
+          <Copy className="h-4 w-4" />
+          {t('tabs.clonePage')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onDuplicate(tab.id)}>
+          <Copy className="h-4 w-4" />
+          {t('tabs.duplicate')}
+        </ContextMenuItem>
         <ContextMenuItem
           className="text-[var(--color-destructive)] data-[highlighted]:text-[var(--color-destructive)]"
           onSelect={() => onMoveToTrash(tab.id)}

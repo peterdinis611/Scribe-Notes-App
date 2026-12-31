@@ -20,6 +20,7 @@ pub fn default_handoff_target(from_agent_id: &str) -> Option<&'static str> {
         "organizer" => Some("meeting"),
         "librarian" => Some("general"),
         "developer" => Some("librarian"),
+        "researcher" => Some("librarian"),
         "general" => Some("organizer"),
         _ => None,
     }

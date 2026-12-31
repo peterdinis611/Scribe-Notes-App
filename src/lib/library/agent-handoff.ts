@@ -18,6 +18,7 @@ export const DEFAULT_HANDOFF_TARGET: Partial<Record<AgentRoleId, AgentRoleId>> =
   organizer: 'meeting',
   librarian: 'general',
   developer: 'librarian',
+  researcher: 'librarian',
   general: 'organizer',
 }
 
@@ -46,6 +47,10 @@ const TARGET_ALIASES: Record<string, AgentRoleId> = {
   engineer: 'developer',
   rust: 'developer',
   python: 'developer',
+  researcher: 'researcher',
+  research: 'researcher',
+  vyskum: 'researcher',
+  papers: 'researcher',
 }
 
 export type ParsedHandoffGoal = {
