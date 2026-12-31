@@ -3697,6 +3697,30 @@
       "research": {
         "label": "Research pass",
         "hint": "Citácie + súvisiace + timeline"
+      },
+      "deepresearch": {
+        "label": "Hlboký výskum",
+        "hint": "Research pack + citácie + súvisiace + timeline"
+      },
+      "contradictions": {
+        "label": "Rozpory",
+        "hint": "Porovnať tvrdenia s inou poznámkou (vložiť jej id)"
+      },
+      "citations": {
+        "label": "Citácie",
+        "hint": "Nájsť zdroje k tvrdeniu"
+      },
+      "morning": {
+        "label": "Ranný brief",
+        "hint": "Dátumy + otvorené slučky + plán + roadmapa"
+      },
+      "snippet": {
+        "label": "Export výrezku",
+        "hint": "Markdown výrezok z poznámky alebo výberu"
+      },
+      "applypolish": {
+        "label": "Vylepšiť a vložiť",
+        "hint": "Gramatika + pravopis + prepis"
       }
     },
     "send": "Spustiť",

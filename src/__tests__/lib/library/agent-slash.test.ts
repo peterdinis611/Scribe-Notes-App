@@ -112,6 +112,34 @@ const FIXTURE: AgentSlashCommand[] = [
     scopes: ['library', 'any'],
     recipeId: 'files_to_library',
   },
+  {
+    id: 'deepresearch',
+    name: 'deepresearch',
+    aliases: ['hlboky'],
+    labelKey: 'agent.slash.deepresearch.label',
+    hintKey: 'agent.slash.deepresearch.hint',
+    scopes: ['document', 'any'],
+    recipeId: 'deep_research',
+    passArgs: true,
+  },
+  {
+    id: 'snippet',
+    name: 'snippet',
+    aliases: ['export'],
+    labelKey: 'agent.slash.snippet.label',
+    hintKey: 'agent.slash.snippet.hint',
+    scopes: ['document', 'any'],
+    tools: ['export_snippet'],
+  },
+  {
+    id: 'morning',
+    name: 'morning',
+    aliases: ['rano'],
+    labelKey: 'agent.slash.morning.label',
+    hintKey: 'agent.slash.morning.hint',
+    scopes: ['document', 'library', 'any'],
+    recipeId: 'morning_brief',
+  },
 ]
 
 describe('agent-slash (TS thin layer over cached Rust catalog)', () => {
@@ -165,6 +193,24 @@ describe('agent-slash (TS thin layer over cached Rust catalog)', () => {
     expect(slashCommandAllowedForRole(ingest, 'developer')).toBe(false)
     expect(slashCommandAllowedForRole(ingest, 'librarian')).toBe(true)
     expect(slashCommandAllowedForRole(code, 'general')).toBe(true)
+  })
+
+  it('allows research slash commands for the researcher role', () => {
+    seedAgentSlashCatalogForTests(FIXTURE)
+    const deep = FIXTURE.find((c) => c.id === 'deepresearch')!
+    const snippet = FIXTURE.find((c) => c.id === 'snippet')!
+    const morning = FIXTURE.find((c) => c.id === 'morning')!
+    expect(slashCommandAllowedForRole(deep, 'researcher')).toBe(true)
+    expect(slashCommandAllowedForRole(snippet, 'researcher')).toBe(true)
+    expect(slashCommandAllowedForRole(deep, 'developer')).toBe(false)
+    expect(slashCommandAllowedForRole(morning, 'organizer')).toBe(true)
+    expect(slashCommandAllowedForRole(morning, 'researcher')).toBe(false)
+    expect(parseAgentSlash('/hlboky papers', 'document', t)).toMatchObject({
+      recipeId: 'deep_research',
+    })
+    expect(parseAgentSlash('/snippet', 'document', t)).toMatchObject({
+      forceTools: ['export_snippet'],
+    })
   })
 
   it('parses expanded slash aliases from seeded catalog', () => {

@@ -3657,6 +3657,30 @@
       "research": {
         "label": "Kutatási átvitel",
         "hint": "Hivatkozások + kapcsolódó + idővonal"
+      },
+      "deepresearch": {
+        "label": "Mély kutatás",
+        "hint": "Research pack + hivatkozások + kapcsolódó + idővonal"
+      },
+      "contradictions": {
+        "label": "Ellentmondások",
+        "hint": "Állítások összevetése egy másik jegyzettel (illeszd be az id-jét)"
+      },
+      "citations": {
+        "label": "Hivatkozások",
+        "hint": "Források keresése egy állításhoz"
+      },
+      "morning": {
+        "label": "Reggeli brief",
+        "hint": "Dátumok + nyitott hurkok + terv + ütemterv"
+      },
+      "snippet": {
+        "label": "Részlet exportálása",
+        "hint": "Markdown részlet a jegyzetből vagy kijelölésből"
+      },
+      "applypolish": {
+        "label": "Csiszolás és beszúrás",
+        "hint": "Nyelvtan + helyesírás + átírás"
       }
     },
     "send": "Futtatás",

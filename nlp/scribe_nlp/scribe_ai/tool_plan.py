@@ -11,6 +11,9 @@ _INTENT_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("roadmap", ("roadmap", "milestones", "roadmapa", "míľniky", "milniky", "fázy", "fazy")),
     ("rewrite", ("rewrite", "polish", "prepíš", "prepis", "improve writing")),
     ("research", ("research", "citation", "source", "zdroj", "evidence")),
+    ("translate", ("translate", "preloz", "preklad", "translation")),
+    ("export_snippet", ("export snippet", "export markdown", "vyrezok", "markdown snippet")),
+    ("contradictions", ("contradiction", "conflicting", "rozpory", "protirecenia")),
     ("meeting", ("meeting", "porada", "schôdz", "schodz", "standup", "notes from call")),
 ]
 

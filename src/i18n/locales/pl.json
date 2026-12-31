@@ -3657,6 +3657,30 @@
       "research": {
         "label": "Przegląd badań",
         "hint": "Cytaty + powiązane + oś czasu"
+      },
+      "deepresearch": {
+        "label": "Głębokie badania",
+        "hint": "Research pack + cytaty + powiązane + oś czasu"
+      },
+      "contradictions": {
+        "label": "Sprzeczności",
+        "hint": "Porównaj twierdzenia z inną notatką (wklej jej id)"
+      },
+      "citations": {
+        "label": "Cytaty",
+        "hint": "Znajdź źródła dla twierdzenia"
+      },
+      "morning": {
+        "label": "Poranny brief",
+        "hint": "Daty + otwarte pętle + plan + mapa drogowa"
+      },
+      "snippet": {
+        "label": "Eksport fragmentu",
+        "hint": "Fragment Markdown z notatki lub zaznaczenia"
+      },
+      "applypolish": {
+        "label": "Wypoleruj i wstaw",
+        "hint": "Gramatyka + pisownia + przepisanie"
       }
     },
     "send": "Uruchom",

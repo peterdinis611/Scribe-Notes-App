@@ -335,6 +335,9 @@ mod tests {
         let parsed = parse_handoff_goal("Handoff to organizer: follow up todos", "meeting").unwrap();
         assert_eq!(parsed.to_agent_id, "organizer");
         assert!(parsed.summary.contains("follow up"));
+        let research = parse_handoff_goal("@researcher cite related notes", "general").unwrap();
+        assert_eq!(research.to_agent_id, "researcher");
+        assert_eq!(default_handoff_target("researcher"), Some("librarian"));
     }
 
     #[test]

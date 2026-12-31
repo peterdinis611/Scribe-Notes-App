@@ -122,6 +122,26 @@ def _document_catalog() -> list[_Candidate]:
             "tools": ["tone"],
             "label": "analyze tone and readability of the writing",
         },
+        {
+            "tools": ["translate"],
+            "label": "translate this note or selection into another language",
+        },
+        {
+            "tools": ["timeline"],
+            "label": "build a chronology of dates and events in this note",
+        },
+        {
+            "tools": ["research_pack"],
+            "label": "research pack with citations related notes papers and takeaways",
+        },
+        {
+            "tools": ["export_snippet"],
+            "label": "export a markdown snippet from this note",
+        },
+        {
+            "tools": ["contradictions"],
+            "label": "find conflicting claims between notes",
+        },
     ]
 
 
@@ -196,6 +216,14 @@ def _library_catalog() -> list[_Candidate]:
             "label": "search the codebase sandbox then brief matches",
         },
         {
+            "tools": ["research_pack"],
+            "label": "research a topic across library notes and sources",
+        },
+        {
+            "tools": ["timeline"],
+            "label": "timeline of dated events across the library",
+        },
+        {
             "tools": ["handoff"],
             "label": "handoff a summary to another specialist agent",
         },
@@ -217,6 +245,15 @@ _ROLE_HANDOFF_TOOLS: dict[str, tuple[str, ...]] = {
     "study": ("outline", "glossary", "flashcards", "quiz", "reading_plan", "section_summaries"),
     "organizer": ("organize", "wiki", "duplicates", "pii", "tasks", "similar", "title"),
     "developer": ("code_brief", "explain", "files_answer", "files_ingest", "outline"),
+    "researcher": (
+        "research_pack",
+        "citations",
+        "similar",
+        "timeline",
+        "translate",
+        "contradictions",
+        "export_snippet",
+    ),
 }
 
 _HANDOFF_SCORE_BOOST = 0.08

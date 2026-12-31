@@ -3693,6 +3693,30 @@
       "research": {
         "label": "Research pass",
         "hint": "Citations + related + timeline"
+      },
+      "deepresearch": {
+        "label": "Deep research",
+        "hint": "Research pack + citations + related + timeline"
+      },
+      "contradictions": {
+        "label": "Contradictions",
+        "hint": "Compare claims with another note (paste its id)"
+      },
+      "citations": {
+        "label": "Citations",
+        "hint": "Find sources for a claim"
+      },
+      "morning": {
+        "label": "Morning brief",
+        "hint": "Dates + open loops + plan + roadmap"
+      },
+      "snippet": {
+        "label": "Export snippet",
+        "hint": "Markdown snippet from this note or selection"
+      },
+      "applypolish": {
+        "label": "Polish & apply",
+        "hint": "Grammar + spellcheck + rewrite"
       }
     },
     "send": "Run",

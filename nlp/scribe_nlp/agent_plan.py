@@ -36,6 +36,12 @@ _LIBRARY_TOOLS: frozenset[str] = frozenset(
         "handoff",
         "keywords",
         "wiki_health",
+        "research_pack",
+        "timeline",
+        "translate",
+        "export_snippet",
+        "contradictions",
+        "compare_notes",
     }
 )
 
@@ -72,6 +78,15 @@ _ROLE_TOOL_BOOSTS: dict[str, tuple[str, ...]] = {
         "outline",
         "keywords",
     ),
+    "researcher": (
+        "research_pack",
+        "citations",
+        "similar",
+        "timeline",
+        "translate",
+        "contradictions",
+        "export_snippet",
+    ),
     "general": (),
 }
 
@@ -94,6 +109,8 @@ _INTENT_RULES: list[tuple[str, tuple[str, ...]]] = [
             "@proofreader",
             "@study",
             "@developer",
+            "@researcher",
+            "@research",
             "@general",
         ),
     ),
@@ -511,6 +528,53 @@ _INTENT_RULES: list[tuple[str, tuple[str, ...]]] = [
             "nekonzistentne pojmy",
         ),
     ),
+    (
+        "research_pack",
+        (
+            "research pack",
+            "deep research",
+            "literature review",
+            "research this",
+            "paper notes",
+            "vyskumna sada",
+            "hlboky vyskum",
+            "vyskum tejto",
+            "vyskum",
+        ),
+    ),
+    (
+        "translate",
+        (
+            "translate",
+            "translation",
+            "preloz",
+            "prelozit",
+            "preklad",
+            "do anglictiny",
+            "do slovenciny",
+        ),
+    ),
+    (
+        "timeline",
+        (
+            "timeline",
+            "chronology",
+            "chronological",
+            "casova os",
+            "chronologia",
+        ),
+    ),
+    (
+        "export_snippet",
+        (
+            "export snippet",
+            "export markdown",
+            "save snippet",
+            "uloz vyrezok",
+            "exportuj vyrezok",
+            "markdown snippet",
+        ),
+    ),
 ]
 
 _DOCUMENT_TOOLS = {
@@ -561,6 +625,10 @@ _DOCUMENT_TOOLS = {
     "canvas_template",
     "document_answer",
     "code_brief",
+    "translate",
+    "timeline",
+    "research_pack",
+    "export_snippet",
 }
 
 _TOOL_PHASE_LABELS: dict[str, str] = {
@@ -591,6 +659,10 @@ _TOOL_PHASE_LABELS: dict[str, str] = {
     "document_answer": "Ask note",
     "files_answer": "Ask files",
     "code_brief": "Code brief",
+    "translate": "Translate",
+    "timeline": "Timeline",
+    "research_pack": "Research pack",
+    "export_snippet": "Export snippet",
 }
 
 
@@ -1469,8 +1541,32 @@ def _run_brief_tool(tool: str, source: str, limit: int) -> dict[str, Any] | None
             if wiki:
                 lines.append("Wiki: " + ", ".join(wiki))
             return _section("mentions", "\n".join(lines)) if lines else None
+        if tool == "timeline":
+            from .dates import extract_dates
+
+            result = extract_dates(source)
+            dates = (result.get("events") or result.get("dates") or [])[:limit]
+            if not dates:
+                return None
+            lines = [
+                f"- {item.get('text')}"
+                + (f" ({item.get('kind')})" if item.get("kind") else "")
+                for item in dates
+                if item.get("text")
+            ]
+            return _section("timeline", "\n".join(lines)) if lines else None
+        if tool == "export_snippet":
+            snippet = source.strip()[:800]
+            return _section("export_snippet", snippet) if snippet else None
+        if tool == "research_pack":
+            from .takeaways import extract_takeaways
+
+            result = extract_takeaways(source, limit=limit)
+            items = result.get("takeaways") or []
+            lines = [f"- {item.get('text')}" for item in items if item.get("text")]
+            return _section("research_pack", "\n".join(lines)) if lines else None
         # grammar / similar / wiki / organize / revision / rewrite / document_answer /
-        # compare_notes / contradictions need library or editor context — skip.
+        # compare_notes / contradictions / translate need library or editor context — skip.
         return None
     except Exception:  # noqa: BLE001 — soft-fail per tool like the FE agent loop
         return None

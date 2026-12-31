@@ -3657,6 +3657,30 @@
       "research": {
         "label": "Výzkumný průkaz",
         "hint": "Citace + související + časová osa"
+      },
+      "deepresearch": {
+        "label": "Hluboký výzkum",
+        "hint": "Research pack + citace + související + časová osa"
+      },
+      "contradictions": {
+        "label": "Rozpory",
+        "hint": "Porovnat tvrzení s jinou poznámkou (vložit její id)"
+      },
+      "citations": {
+        "label": "Citace",
+        "hint": "Najít zdroje k tvrzení"
+      },
+      "morning": {
+        "label": "Ranní brief",
+        "hint": "Data + otevřené smyčky + plán + roadmapa"
+      },
+      "snippet": {
+        "label": "Export úryvku",
+        "hint": "Markdown úryvek z poznámky nebo výběru"
+      },
+      "applypolish": {
+        "label": "Vylepšit a vložit",
+        "hint": "Gramatika + pravopis + přepis"
       }
     },
     "send": "Spustit",
