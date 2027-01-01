@@ -1,5 +1,8 @@
 import CharacterCount from '@tiptap/extension-character-count'
 import Color from '@tiptap/extension-color'
+import { BackgroundColor, TextStyle } from '@tiptap/extension-text-style'
+import { ListKeymap } from '@tiptap/extension-list'
+import { Selection, TrailingNode } from '@tiptap/extensions'
 import { SyntaxCodeBlock } from '@/lib/editor/code-block-extension'
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details'
 import Emoji, { gitHubEmojis } from '@tiptap/extension-emoji'
@@ -15,7 +18,6 @@ import { TableRow } from '@tiptap/extension-table-row'
 import TaskItem from '@tiptap/extension-task-item'
 import TaskList from '@tiptap/extension-task-list'
 import TextAlign from '@tiptap/extension-text-align'
-import { TextStyle } from '@tiptap/extension-text-style'
 import Typography from '@tiptap/extension-typography'
 import Underline from '@tiptap/extension-underline'
 import { LeafletMap } from '@/lib/editor/map-extension'
@@ -84,6 +86,7 @@ export function getEditorExtensions(options: EditorExtensionsOptions = {}) {
     FontFamily.configure({}),
     BlockSpacing.configure({}),
     Color.configure({}),
+    BackgroundColor.configure({}),
     CommentMark.configure({}),
     Underline.configure({}),
     Subscript.configure({}),
@@ -102,6 +105,12 @@ export function getEditorExtensions(options: EditorExtensionsOptions = {}) {
     }),
     TaskList.configure({}),
     TaskItem.configure({ nested: true }),
+    ListKeymap.configure({
+      listTypes: [
+        { itemName: 'listItem', wrapperNames: ['bulletList', 'orderedList'] },
+        { itemName: 'taskItem', wrapperNames: ['taskList'] },
+      ],
+    }),
     Table.configure({
       resizable: true,
     }),
@@ -147,6 +156,13 @@ export function getEditorExtensions(options: EditorExtensionsOptions = {}) {
     Focus.configure({
       className: 'has-focus',
       mode: 'deepest',
+    }),
+    Selection.configure({
+      className: 'tiptap-text-selection',
+    }),
+    TrailingNode.configure({
+      node: 'paragraph',
+      notAfter: 'paragraph',
     }),
     InvisibleCharacters.configure({
       visible: false,

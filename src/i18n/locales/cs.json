@@ -5348,7 +5348,9 @@
       "noSavedVersions": "Žádné uložené verze",
       "textLabel": "Text",
       "highlightLabel": "Zvýraznit",
-      "customColor": "Vlastní"
+      "customColor": "Vlastní",
+      "backgroundColor": "Pozadí textu",
+      "resetBackgroundColor": "Odebrat pozadí textu"
     },
     "table": {
       "needColumn": "Nejprve umístěte kurzor do sloupce tabulky.",
@@ -5469,6 +5471,7 @@
     "commentPlaceholder": "Napište komentář…",
     "addComment": "Přidat",
     "commentAddError": "Přidání komentáře se nezdařilo",
+    "removeLink": "Odebrat odkaz",
     "clearFormatting": "Odstranit formátování",
     "clearDocument": "Vymazat celý dokument"
   },

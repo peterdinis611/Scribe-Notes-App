@@ -70,7 +70,7 @@ import {
 } from '@/lib/editor/delete-content'
 import { CodeLanguageMenu } from '@/components/editor-toolbar/CodeLanguageMenu'
 import { LINE_HEIGHTS, PARAGRAPH_SPACING } from '@/lib/editor/block-spacing'
-import { FONT_SIZES, HIGHLIGHT_COLORS, TEXT_COLORS } from '@/lib/editor/font-size'
+import { BACKGROUND_COLORS, FONT_SIZES, HIGHLIGHT_COLORS, TEXT_COLORS } from '@/lib/editor/font-size'
 import {
   insertBlockMath,
   insertChartFromTable,
@@ -146,6 +146,7 @@ export function ToolbarRibbon({
       canUndo: safeEditorCanUndo(currentEditor),
       canRedo: safeEditorCanRedo(currentEditor),
       currentTextColor: (currentEditor.getAttributes('textStyle').color as string | undefined) ?? '',
+      currentBackgroundColor: (currentEditor.getAttributes('textStyle').backgroundColor as string | undefined) ?? '',
       isCodeBlock: currentEditor.isActive('codeBlock'),
       codeLanguage: (currentEditor.getAttributes('codeBlock').language as string | null) ?? null,
       hasSelection: hasEditorSelection(currentEditor),
@@ -503,6 +504,21 @@ export function ToolbarRibbon({
               <CustomColorPicker label="+" onPick={(value) => editor.chain().focus().toggleHighlight({ color: value }).run()} />
               <ToolbarButton label={t('editorActions.deleteHighlight')} onClick={() => editor.chain().focus().unsetHighlight().run()}>
                 <Highlighter className="h-3.5 w-3.5" />
+              </ToolbarButton>
+            </div>
+            <p className="toolbar-section-menu-label">{t('toolbar.actions.backgroundColor')}</p>
+            <div className="editor-bubble-more-swatches px-1 py-1">
+              <ColorSwatchGrid
+                colors={BACKGROUND_COLORS}
+                activeValue={state.currentBackgroundColor}
+                onPick={(value) => {
+                  if (!value) editor.chain().focus().unsetBackgroundColor().run()
+                  else editor.chain().focus().setBackgroundColor(value).run()
+                }}
+              />
+              <CustomColorPicker label="+" onPick={(value) => editor.chain().focus().setBackgroundColor(value).run()} />
+              <ToolbarButton label={t('toolbar.actions.resetBackgroundColor')} onClick={() => editor.chain().focus().unsetBackgroundColor().run()}>
+                <Paintbrush className="h-3.5 w-3.5" />
               </ToolbarButton>
             </div>
 

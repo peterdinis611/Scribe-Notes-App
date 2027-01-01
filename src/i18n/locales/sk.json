@@ -5364,7 +5364,9 @@
       "noSavedVersions": "Žiadne uložené verzie",
       "textLabel": "Text",
       "highlightLabel": "Zvýraznenie",
-      "customColor": "Vlastná"
+      "customColor": "Vlastná",
+      "backgroundColor": "Pozadie textu",
+      "resetBackgroundColor": "Odstrániť pozadie textu"
     },
     "table": {
       "needColumn": "Najprv klikni do stĺpca tabuľky.",
@@ -5487,6 +5489,7 @@
     "commentPlaceholder": "Napíšte komentár…",
     "addComment": "Pridať",
     "commentAddError": "Nepodarilo sa pridať komentár",
+    "removeLink": "Odstrániť odkaz",
     "clearFormatting": "Odstrániť formátovanie",
     "clearDocument": "Vyčistiť celý dokument"
   },

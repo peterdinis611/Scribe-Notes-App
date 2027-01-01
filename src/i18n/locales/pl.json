@@ -5348,7 +5348,9 @@
       "noSavedVersions": "Brak zapisanych wersji",
       "textLabel": "Tekst",
       "highlightLabel": "Podświetlenie",
-      "customColor": "Zwyczaj"
+      "customColor": "Zwyczaj",
+      "backgroundColor": "Tło tekstu",
+      "resetBackgroundColor": "Usuń tło tekstu"
     },
     "table": {
       "needColumn": "Najpierw umieść kursor w kolumnie tabeli.",
@@ -5469,6 +5471,7 @@
     "commentPlaceholder": "Napisz komentarz…",
     "addComment": "Dodaj",
     "commentAddError": "Nie udało się dodać komentarza",
+    "removeLink": "Usuń link",
     "clearFormatting": "Usuń formatowanie",
     "clearDocument": "Wyczyść cały dokument"
   },

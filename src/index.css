@@ -7919,6 +7919,7 @@ html:not([data-ui-skin]) .tiptap h3 {
   flex-wrap: wrap;
   gap: 3px;
   padding: 4px;
+  z-index: 70;
   border: 1px solid color-mix(in srgb, var(--color-border) 90%, var(--color-accent));
   border-radius: var(--radius-lg);
   background: var(--color-format-bar);
@@ -7938,8 +7939,37 @@ html:not([data-ui-skin]) .tiptap h3 {
 }
 
 .editor-bubble-menu--text {
-  flex-wrap: nowrap;
-  max-width: min(92vw, 280px);
+  flex-wrap: wrap;
+  max-width: min(92vw, 420px);
+}
+
+.editor-bubble-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  cursor: default;
+}
+
+.editor-bubble-chip:hover,
+.editor-bubble-chip.is-active {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  color: var(--color-accent);
+}
+
+.tiptap .tiptap-text-selection {
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  border-radius: 2px;
 }
 
 .editor-bubble-more {

@@ -40,6 +40,7 @@ import {
   type TableMatrixRow,
 } from '@/lib/editor/table-extensions'
 import { toast } from '@/lib/toast'
+import { editorBubbleMenuLayer } from '@/lib/editor/bubble-menu-layer'
 import { cn } from '@/lib/utils'
 import { IconTooltip } from '@/components/ui/tooltip'
 
@@ -110,9 +111,14 @@ export function EditorTableBubbleMenu({ editor }: EditorTableBubbleMenuProps) {
     getCoreRowModel: getCoreRowModel(),
   })
 
+  const layer = editorBubbleMenuLayer(editor)
+
   return (
     <BubbleMenu
       editor={editor}
+      pluginKey="scribeTableBubbleMenu"
+      appendTo={layer.appendTo}
+      options={layer.options}
       className="editor-bubble-menu editor-bubble-menu--table titlebar-no-drag"
       shouldShow={() => tableState.isTable}
     >

@@ -5348,7 +5348,9 @@
       "noSavedVersions": "Nincs mentett verzió",
       "textLabel": "Szöveg",
       "highlightLabel": "Kiemelés",
-      "customColor": "Egyéni"
+      "customColor": "Egyéni",
+      "backgroundColor": "Szövegháttér",
+      "resetBackgroundColor": "Szövegháttér törlése"
     },
     "table": {
       "needColumn": "Előbb helyezze a kurzort egy táblázatoszlopba.",
@@ -5469,6 +5471,7 @@
     "commentPlaceholder": "Megjegyzés írása…",
     "addComment": "Hozzáadás",
     "commentAddError": "Nem sikerült a megjegyzés hozzáadása",
+    "removeLink": "Hivatkozás eltávolítása",
     "clearFormatting": "Formázás eltávolítása",
     "clearDocument": "Az egész dokumentum törlése"
   },

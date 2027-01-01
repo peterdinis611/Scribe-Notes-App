@@ -5348,7 +5348,9 @@
       "noSavedVersions": "No saved versions",
       "textLabel": "Text",
       "highlightLabel": "Highlight",
-      "customColor": "Custom"
+      "customColor": "Custom",
+      "backgroundColor": "Text background",
+      "resetBackgroundColor": "Remove text background"
     },
     "table": {
       "needColumn": "Place the cursor in a table column first.",
@@ -5469,6 +5471,7 @@
     "commentPlaceholder": "Write a comment…",
     "addComment": "Add",
     "commentAddError": "Failed to add comment",
+    "removeLink": "Remove link",
     "clearFormatting": "Remove formatting",
     "clearDocument": "Clear entire document"
   },

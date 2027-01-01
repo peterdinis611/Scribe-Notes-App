@@ -70,3 +70,5 @@ export const HIGHLIGHT_COLORS = [
   { label: 'Fialová', value: '#ede9fe' },
   { label: 'Sivá', value: '#e5e7eb' },
 ] as const
+
+export const BACKGROUND_COLORS = HIGHLIGHT_COLORS
