@@ -1,6 +1,6 @@
 //! Whats New edition highlights (i18n keys live in FE locales).
 
-/// Edition 5.5.3 highlight ids — must match `whatsNew.*` keys in en/sk.json.
+/// Edition 5.6.0 highlight ids — must match `whatsNew.*` keys in en/sk.json.
 pub const WHATS_NEW_50_HIGHLIGHTS: &[&str] = &[
     "imageConvert",
     "fileInsert",
@@ -9,7 +9,7 @@ pub const WHATS_NEW_50_HIGHLIGHTS: &[&str] = &[
     "stillLocal",
 ];
 
-/// Folio tag keys under `whatsNew.tags.*` for the 5.5.3 edition.
+/// Folio tag keys under `whatsNew.tags.*` for the 5.6.0 edition.
 pub const WHATS_NEW_50_TAG_KEYS: &[&str] = &["media", "library", "capture"];
 
 /// Deprecated alias — prefer [`WHATS_NEW_50_HIGHLIGHTS`].

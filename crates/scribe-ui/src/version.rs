@@ -2,7 +2,7 @@
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Major.minor for “Scribe 4.2” chrome.
+/// Major.minor for “Scribe 5.6” chrome.
 pub fn short_version() -> String {
     short_version_of(APP_VERSION)
 }

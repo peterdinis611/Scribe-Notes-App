@@ -14,8 +14,8 @@ describe('WhatsNew highlights', () => {
     expect(WHATS_NEW_50_TAG_KEYS).toEqual(['media', 'library', 'capture'])
   })
 
-  it('matches app version 5.5.3', () => {
-    expect(APP_VERSION).toBe('5.5.3')
-    expect(APP_SHORT_VERSION).toBe('5.5')
+  it('matches app version 5.6.0', () => {
+    expect(APP_VERSION).toBe('5.6.0')
+    expect(APP_SHORT_VERSION).toBe('5.6')
   })
 })
